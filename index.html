@@ -516,6 +516,74 @@ input[type="date"] { color-scheme: dark; }
 .import-panel { display: none; }
 .import-panel.active { display: block; }
 
+/* ===== AFFINITY MATRIX ===== */
+.affinity-section {
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.affinity-section-title {
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.affinity-toggle {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 10px;
+  padding: 1px 7px;
+  transition: all .15s;
+}
+.affinity-toggle:hover { border-color: var(--accent); color: var(--accent2); }
+.affinity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.affinity-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  gap: 6px;
+}
+.affinity-item-name {
+  font-size: 11px;
+  color: var(--text2);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.affinity-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.affinity-btn {
+  border: 1px solid var(--border2);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  transition: all .12s;
+  background: transparent;
+}
+.affinity-btn.level-1 { border-color: #0F6E56; color: #3dc49a; background: rgba(15,110,86,.18); }
+.affinity-btn.level-2 { border-color: var(--border2); color: var(--text3); background: transparent; }
+.affinity-btn.level-3 { border-color: #993556; color: #e07090; background: rgba(153,53,86,.18); }
+
 /* ===== LOCK BUTTON ===== */
 .lock-btn {
   background: none;
@@ -1464,47 +1532,61 @@ function runSequencing() {
     if (ready.length === 0) break;
 
     // ── Find best (task, projetista) pair ────────────────────────
-    // "Best" = the pair whose computed START time is earliest.
-    // When tied on start time, respect itemOrder (priority + strategy sort).
-    // A projetista is eligible only if:
-    //   1. They have the capability for this step.
-    //   2. Their projFreeAt <= computed start (i.e. no overlap — guaranteed by
-    //      taking max(projFreeAt, itemFreeAt) as the start, so this is always true).
-    //   3. They did NOT do the immediately preceding step of this same item
-    //      (unless they are the only eligible projetista).
+    // "Best" = earliest START time, with affinity as a tiebreaker.
+    // Affinity levels: 1=Preferido, 2=Neutro, 3=Evitar
+    // Algorithm:
+    //   Step 1 — try pool of "Preferido" (level 1) + "Neutro" (level 2) projetistas
+    //            who did NOT do the previous step of this item.
+    //   Step 2 — if no one found, open to all eligible (including Evitar).
+    //   Within each pool, pick earliest start; on tie, lowest affinity level wins;
+    //   on further tie, respect itemOrder.
 
     let bestTask  = null;
     let bestStart = null;
     let bestProj  = null;
+    let bestAffinity = 99;
 
     ready.forEach(({ item, step }) => {
       const allEligible = state.projetistas.filter(p => p.caps[step.capKey]);
       if (allEligible.length === 0) return;
 
-      const preferred = allEligible.filter(p => p.id !== lastProjForItem[item.id]);
-      const pool = preferred.length > 0 ? preferred : allEligible;
+      // Exclude same projetista as previous step (no-sequential rule)
+      const notPrev = allEligible.filter(p => p.id !== lastProjForItem[item.id]);
+      const candidatePool = notPrev.length > 0 ? notPrev : allEligible;
+
+      // Split by affinity for this item's grupo
+      const grupo = item.grupo;
+      const getAffinity = proj => (proj.affinity && proj.affinity[grupo]) || 2;
+
+      // Try preferred+neutral first; fall back to all if no one found
+      const preferredPool = candidatePool.filter(p => getAffinity(p) <= 2);
+      const pool = preferredPool.length > 0 ? preferredPool : candidatePool;
 
       pool.forEach(proj => {
-        // Earliest this projetista can start this task:
-        // must wait for both the projetista to be free AND the item's previous step to finish.
+        const affLevel = getAffinity(proj);
         const earliestMs = Math.max(
           projFreeAt[proj.id].getTime(),
           itemFreeAt[item.id].getTime()
         );
         const candidateStart = snapToWork(new Date(earliestMs));
 
+        // Compare: earlier start wins; then lower affinity (1 better than 2);
+        // then lower itemOrder (higher priority item)
+        const startMs = candidateStart.getTime();
+        const bestMs  = bestStart ? bestStart.getTime() : Infinity;
+
         const isBetter =
           bestStart === null ||
-          candidateStart.getTime() < bestStart.getTime() ||
-          (
-            candidateStart.getTime() === bestStart.getTime() &&
-            itemOrder[item.id] < itemOrder[bestTask.item.id]
-          );
+          startMs < bestMs ||
+          (startMs === bestMs && affLevel < bestAffinity) ||
+          (startMs === bestMs && affLevel === bestAffinity &&
+            itemOrder[item.id] < itemOrder[bestTask.item.id]);
 
         if (isBetter) {
-          bestTask  = { item, step };
-          bestStart = candidateStart;
-          bestProj  = proj;
+          bestTask     = { item, step };
+          bestStart    = candidateStart;
+          bestProj     = proj;
+          bestAffinity = affLevel;
         }
       });
     });
@@ -2799,7 +2881,17 @@ function applyDrop(bar, newProjIdx, newStartMs) {
         <strong>${s.item?.codigo || s.item?.pedido || '#'+s.itemId}</strong><br>
         ${s.item?.cliente || ''}<br>
         <span style="color:var(--text3)">Atividade:</span> ${s.label}<br>
-        <span style="color:var(--text3)">Projetista:</span> ${s.projetistaNome || s.projetista}<br>
+        <span style="color:var(--text3)">Projetista:</span> ${s.projetistaNome || s.projetista}
+        ${(() => {
+          const proj = state.projetistas.find(p => p.id === s.projetista);
+          const lvl = proj?.affinity?.[s.item?.grupo] || 2;
+          const badge = lvl===1
+            ? '<span style="color:#3dc49a;font-size:10px">★ Preferido</span>'
+            : lvl===3
+            ? '<span style="color:#e07090;font-size:10px">✕ Evitar</span>'
+            : '';
+          return badge ? ' ' + badge : '';
+        })()}<br>
         <span style="color:var(--text3)">Início:</span> ${formatDTFull(s.inicio)}<br>
         <span style="color:var(--text3)">Fim:</span> ${formatDTFull(s.fim)}<br>
         <span style="color:var(--text3)">Duração:</span> ${s.duracaoH.toFixed(2)}h
@@ -3198,35 +3290,84 @@ function getWeekLabel(dayStr) {
 function renderProjetistas() {
   const list = document.getElementById('projetistas-list');
   const caps = [
-    { key: 'open', label: 'Aberta' },
+    { key: 'open',   label: 'Aberta' },
     { key: 'review', label: 'Em revisão de desenho' },
-    { key: 'cer', label: 'Em elaboração CER' },
+    { key: 'cer',    label: 'Em elaboração CER' },
     { key: 'cerrev', label: 'Em revisão CER' },
   ];
 
-  list.innerHTML = state.projetistas.map(p => `
-    <div class="projetista-card">
-      <input class="projetista-name" style="background:transparent;border:none;border-bottom:1px solid var(--border2);width:160px;font-weight:700;color:var(--white);font-size:13px"
-        value="${p.nome}" onblur="updateProjNome('${p.id}', this.value)">
-      <div class="cap-grid">
-        ${caps.map(c => `
-          <label class="cap-item">
-            <input type="checkbox" ${p.caps[c.key]?'checked':''} onchange="updateProjCap('${p.id}','${c.key}',this.checked)">
-            ${c.label}
-          </label>
-        `).join('')}
+  // All unique groups from tempos table
+  const grupos = [...new Set(state.tempos.map(t => t[0]))].sort();
+
+  list.innerHTML = state.projetistas.map(p => {
+    // Ensure affinity map exists
+    if (!p.affinity) p.affinity = {};
+
+    const affinityRows = grupos.map(g => {
+      const level = p.affinity[g] || 2; // default = Neutro
+      const labels = { 1: '★ Preferido', 2: '● Neutro', 3: '✕ Evitar' };
+      return `
+        <div class="affinity-item">
+          <span class="affinity-item-name" title="${g}">${g}</span>
+          <div class="affinity-btns">
+            <button class="affinity-btn ${level===1?'level-1':''}" onclick="updateProjAffinity('${p.id}','${g}',1)" title="Preferido">★</button>
+            <button class="affinity-btn ${level===2?'level-2':''}" onclick="updateProjAffinity('${p.id}','${g}',2)" title="Neutro">●</button>
+            <button class="affinity-btn ${level===3?'level-3':''}" onclick="updateProjAffinity('${p.id}','${g}',3)" title="Evitar">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    // Summary badges for quick view
+    const preferred = grupos.filter(g => (p.affinity[g] || 2) === 1);
+    const avoided   = grupos.filter(g => (p.affinity[g] || 2) === 3);
+
+    return `
+    <div class="projetista-card" style="flex-direction:column;align-items:flex-start;gap:12px">
+      <div style="display:flex;align-items:center;gap:16px;width:100%;flex-wrap:wrap">
+        <input class="projetista-name"
+          style="background:transparent;border:none;border-bottom:1px solid var(--border2);width:160px;font-weight:700;color:var(--white);font-size:13px"
+          value="${p.nome}" onblur="updateProjNome('${p.id}', this.value)">
+        <div class="cap-grid">
+          ${caps.map(c => `
+            <label class="cap-item">
+              <input type="checkbox" ${p.caps[c.key]?'checked':''} onchange="updateProjCap('${p.id}','${c.key}',this.checked)">
+              ${c.label}
+            </label>
+          `).join('')}
+        </div>
+        <div style="flex:1"></div>
+        <button class="btn small danger" onclick="removeProjetista('${p.id}')">Remover</button>
       </div>
-      <div style="flex:1"></div>
-      <button class="btn small danger" onclick="removeProjetista('${p.id}')">Remover</button>
-    </div>
-  `).join('');
+
+      <div class="affinity-section" style="width:100%">
+        <div class="affinity-section-title">
+          Afinidade por Grupo PDM
+          <button class="affinity-toggle" onclick="toggleAffinityPanel('${p.id}')">
+            ${p._affinityOpen ? 'Recolher ▲' : 'Expandir ▼'}
+          </button>
+          ${preferred.length ? `<span style="color:#3dc49a;font-size:10px">★ ${preferred.length} preferido(s)</span>` : ''}
+          ${avoided.length   ? `<span style="color:#e07090;font-size:10px">✕ ${avoided.length} a evitar</span>` : ''}
+          <span style="color:var(--text3);font-size:10px;margin-left:auto">
+            ★ Preferido &nbsp;● Neutro &nbsp;✕ Evitar
+          </span>
+        </div>
+        ${p._affinityOpen ? `<div class="affinity-grid">${affinityRows}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleAffinityPanel(id) {
+  const p = state.projetistas.find(x => x.id === id);
+  if (p) { p._affinityOpen = !p._affinityOpen; renderProjetistas(); }
 }
 
 function addProjetista() {
   const id = 'p' + state.nextProjId++;
   state.projetistas.push({
     id, nome: `Projetista ${state.projetistas.length + 1}`,
-    caps: { open: true, review: false, cer: true, cerrev: false }
+    caps: { open: true, review: false, cer: true, cerrev: false },
+    affinity: {},
   });
   saveState();
   renderProjetistas();
@@ -3248,6 +3389,16 @@ function updateProjNome(id, nome) {
 function updateProjCap(id, cap, val) {
   const p = state.projetistas.find(x => x.id === id);
   if (p) { p.caps[cap] = val; saveState(); runSequencing(); }
+}
+
+function updateProjAffinity(id, grupo, level) {
+  const p = state.projetistas.find(x => x.id === id);
+  if (!p) return;
+  if (!p.affinity) p.affinity = {};
+  p.affinity[grupo] = level;
+  saveState();
+  renderProjetistas();
+  runSequencing();
 }
 
 // ============================================================
