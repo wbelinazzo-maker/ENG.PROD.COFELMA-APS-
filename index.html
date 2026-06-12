@@ -1,0 +1,4029 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cofelma APS — Sequenciamento de Engenharia</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root {
+  --bg: #111418;
+  --surface: #1a1f26;
+  --surface2: #222832;
+  --surface3: #2a3240;
+  --border: #2e3a48;
+  --border2: #3a4a5c;
+  --accent: #185FA5;
+  --accent2: #1a75c4;
+  --accent-dim: rgba(24,95,165,0.18);
+  --text: #dce4ee;
+  --text2: #8fa4bc;
+  --text3: #5a7080;
+  --white: #f0f4f8;
+  --danger: #c0392b;
+  --warn: #e67e22;
+  --ok: #27ae60;
+
+  /* Activity colors */
+  --c-waiting: #888780;
+  --c-open: #185FA5;
+  --c-review: #0F6E56;
+  --c-cer: #854F0B;
+  --c-cerrev: #993556;
+
+  --radius: 4px;
+  --font: 'Segoe UI', system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.5;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== HEADER ===== */
+#app-header {
+  background: var(--surface);
+  border-bottom: 2px solid var(--accent);
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 48px;
+  flex-shrink: 0;
+}
+#app-header .logo {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--white);
+  text-transform: uppercase;
+}
+#app-header .logo span { color: var(--accent2); }
+#app-header .subtitle {
+  color: var(--text3);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-left: 1px solid var(--border2);
+  padding-left: 16px;
+}
+
+/* ===== TABS ===== */
+#tab-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
+  padding: 0 12px;
+}
+.tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 10px 16px;
+  text-transform: uppercase;
+  transition: all 0.15s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+
+/* ===== MAIN CONTENT ===== */
+#main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+.tab-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+.tab-panel.active { display: flex; }
+
+/* ===== TOOLBAR ===== */
+.toolbar {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.toolbar-sep { width: 1px; height: 24px; background: var(--border2); margin: 0 4px; }
+.toolbar-label { color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ===== BUTTONS ===== */
+.btn {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface); border-color: var(--accent); color: var(--accent2); }
+.btn.primary { background: var(--accent); border-color: var(--accent2); color: #fff; }
+.btn.primary:hover { background: var(--accent2); }
+.btn.danger { border-color: var(--danger); color: var(--danger); }
+.btn.danger:hover { background: rgba(192,57,43,0.15); }
+.btn.small { padding: 3px 8px; font-size: 11px; }
+.btn.active { background: var(--accent-dim); border-color: var(--accent2); color: var(--accent2); }
+
+/* ===== TABLE ===== */
+.scroll-area { flex: 1; overflow: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--surface2);
+  border-bottom: 2px solid var(--border2);
+  color: var(--text3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  padding: 8px 10px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background 0.1s; }
+tbody tr:hover { background: var(--surface2); }
+tbody td { padding: 6px 10px; vertical-align: middle; }
+tbody td.monospace { font-family: 'Consolas', monospace; font-size: 12px; }
+
+/* ===== FORM ELEMENTS ===== */
+input, select, textarea {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12px;
+  padding: 5px 8px;
+  transition: border-color 0.15s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+select option { background: var(--surface3); }
+input[type="checkbox"] { width: auto; accent-color: var(--accent2); cursor: pointer; transform: scale(1.2); }
+input[type="date"] { color-scheme: dark; }
+
+/* ===== STATUS BADGE ===== */
+.status-badge {
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.s1 { background: rgba(136,135,128,0.2); color: #aaa; }
+.s2 { background: rgba(24,95,165,0.25); color: #5ca0e0; }
+.s3 { background: rgba(133,79,11,0.25); color: #e8a44a; }
+.s4 { background: rgba(133,79,11,0.35); color: #f0b060; }
+.s5 { background: rgba(15,110,86,0.2); color: #3dc49a; }
+.s6 { background: rgba(15,110,86,0.35); color: #50d8aa; }
+.s7 { background: rgba(153,53,86,0.2); color: #e07090; }
+.s8 { background: rgba(153,53,86,0.35); color: #f090a8; }
+
+/* ===== MODAL ===== */
+#modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+#modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 24px;
+  width: 760px;
+  max-width: 95vw;
+}
+#modal-box h2 {
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.form-grid .full { grid-column: 1 / -1; }
+.form-group label {
+  color: var(--text3);
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.modal-footer {
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 20px;
+  padding-top: 16px;
+}
+
+/* ===== GANTT ===== */
+#gantt-wrap {
+  flex: 1;
+  overflow: auto;
+  position: relative;
+}
+#gantt-canvas-wrap {
+  position: relative;
+  min-width: 100%;
+}
+.gantt-row-label {
+  background: var(--surface2);
+  border-right: 2px solid var(--border2);
+  color: var(--text2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  text-transform: uppercase;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+}
+
+/* ===== GANTT TOOLTIP ===== */
+#gantt-tooltip {
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  color: var(--text);
+  display: none;
+  font-size: 12px;
+  max-width: 300px;
+  padding: 10px 14px;
+  pointer-events: none;
+  position: fixed;
+  z-index: 999;
+  line-height: 1.7;
+}
+#gantt-tooltip strong { color: var(--white); }
+
+/* ===== SUMMARY CARDS ===== */
+#summary-cards {
+  background: var(--surface2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 0;
+  flex-shrink: 0;
+}
+.summary-card {
+  border-right: 1px solid var(--border);
+  flex: 1;
+  padding: 10px 16px;
+}
+.summary-card .val {
+  color: var(--accent2);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.summary-card .lbl {
+  color: var(--text3);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ===== PROJETISTAS TAB ===== */
+.projetista-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-bottom: 8px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.projetista-name { font-weight: 700; color: var(--white); min-width: 140px; }
+.cap-grid { display: flex; gap: 20px; flex-wrap: wrap; }
+.cap-item { display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text2); font-size: 12px; }
+.cap-item input { cursor: pointer; }
+
+/* ===== FERIADOS ===== */
+.feriado-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 10px;
+}
+.feriado-date { font-family: monospace; color: var(--accent2); min-width: 100px; }
+.feriado-desc { flex: 1; color: var(--text2); }
+
+/* ===== PRIORITY STAR ===== */
+.priority-star { color: #f1c40f; font-size: 14px; }
+
+/* ===== STRATEGY TOGGLE ===== */
+.strategy-group { display: flex; gap: 4px; }
+.strategy-btn {
+  background: var(--surface3);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 12px;
+  letter-spacing: 0.04em;
+  transition: all 0.15s;
+}
+.strategy-btn.active {
+  background: var(--accent);
+  border-color: var(--accent2);
+  color: #fff;
+}
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* ===== EDITABLE CELL ===== */
+.editable-cell { cursor: text; }
+.editable-cell:focus {
+  background: var(--surface3);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  outline: none;
+  padding: 2px 5px;
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+  align-items: center;
+  color: var(--text3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+  padding: 60px;
+  text-align: center;
+}
+.empty-state .icon { font-size: 48px; opacity: 0.3; }
+
+/* ===== PASTE IMPORT ===== */
+#paste-zone {
+  background: var(--surface3);
+  border: 2px dashed var(--border2);
+  border-radius: 4px;
+  color: var(--text3);
+  cursor: text;
+  font-size: 12px;
+  min-height: 60px;
+  padding: 10px 12px;
+  resize: vertical;
+  transition: border-color 0.2s;
+  width: 100%;
+  font-family: 'Consolas', monospace;
+  line-height: 1.5;
+}
+#paste-zone:focus {
+  border-color: var(--accent);
+  color: var(--text);
+  outline: none;
+}
+#paste-zone.has-data { border-color: var(--ok); border-style: solid; }
+#paste-zone.has-error { border-color: var(--danger); border-style: solid; }
+
+#paste-preview {
+  display: none;
+  margin-top: 10px;
+}
+#paste-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+#paste-preview-table th {
+  background: var(--surface3);
+  border-bottom: 1px solid var(--border2);
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 8px;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+#paste-preview-table td {
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+  max-width: 140px;
+  overflow: hidden;
+  padding: 4px 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#paste-preview-table tr.row-ok td { color: var(--text); }
+#paste-preview-table tr.row-warn td { color: var(--warn); }
+#paste-preview-table tr.row-error td { background: rgba(192,57,43,0.08); color: #e57373; }
+.paste-row-status {
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.paste-row-status.ok { background: rgba(39,174,96,0.2); color: #2ecc71; }
+.paste-row-status.warn { background: rgba(230,126,34,0.2); color: #e67e22; }
+.paste-row-status.err { background: rgba(192,57,43,0.2); color: #e74c3c; }
+
+#paste-summary {
+  align-items: center;
+  color: var(--text2);
+  display: flex;
+  font-size: 11px;
+  gap: 16px;
+  margin-top: 8px;
+}
+#paste-summary .ok { color: var(--ok); font-weight: 700; }
+#paste-summary .warn { color: var(--warn); font-weight: 700; }
+#paste-summary .err { color: var(--danger); font-weight: 700; }
+
+.import-tabs {
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 0;
+  margin-bottom: 16px;
+}
+.import-tab-btn {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text2);
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 8px 16px;
+  transition: all 0.15s;
+}
+.import-tab-btn:hover { color: var(--text); }
+.import-tab-btn.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+.import-panel { display: none; }
+.import-panel.active { display: block; }
+
+/* ===== LOCK BUTTON ===== */
+.lock-btn {
+  background: none;
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text3);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 3px 6px;
+  transition: all 0.15s;
+}
+.lock-btn:hover { border-color: var(--warn); color: var(--warn); }
+.lock-btn.locked { border-color: #e67e22; color: #e67e22; background: rgba(230,126,34,0.12); }
+
+/* ===== SITUAÇÃO BADGE ===== */
+.sit-badge {
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.sit-ok      { background: rgba(39,174,96,0.18);  color: #2ecc71; }
+.sit-late    { background: rgba(192,57,43,0.22);   color: #e74c3c; }
+.sit-risk    { background: rgba(230,126,34,0.22);  color: #e67e22; }
+.sit-none    { background: rgba(90,112,128,0.15);  color: #5a7080; }
+
+/* ===== NOTIFICATION ===== */
+#notification {
+  background: var(--accent);
+  border-radius: 4px;
+  bottom: 20px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  color: #fff;
+  display: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 18px;
+  position: fixed;
+  right: 20px;
+  z-index: 200;
+}
+</style>
+</head>
+<body>
+
+<div id="app-header">
+  <div class="logo">COFELMA <span>APS</span></div>
+  <div class="subtitle">Sequenciamento de Engenharia de Produto</div>
+</div>
+
+<div id="tab-bar">
+  <button class="tab-btn active" onclick="showTab('pedidos')">Pedidos</button>
+  <button class="tab-btn" onclick="showTab('gantt')">Gantt</button>
+  <button class="tab-btn" onclick="showTab('carga')">Carga</button>
+  <button class="tab-btn" onclick="showTab('projetistas')">Projetistas</button>
+  <button class="tab-btn" onclick="showTab('tempos')">Tempos</button>
+  <button class="tab-btn" onclick="showTab('feriados')">Feriados</button>
+</div>
+
+<div id="main">
+
+  <!-- ===== ABA PEDIDOS ===== -->
+  <div class="tab-panel active" id="tab-pedidos">
+    <div class="toolbar">
+      <button class="btn primary" onclick="openModalAdd()">＋ Novo Pedido</button>
+      <div class="toolbar-sep"></div>
+      <span class="toolbar-label">Estratégia:</span>
+      <div class="strategy-group">
+        <button class="strategy-btn active" id="strat-entrega" onclick="setStrategy('entrega')">Entrega + Rápida</button>
+        <button class="strategy-btn" id="strat-data" onclick="setStrategy('data')">Data do Pedido</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <button class="btn" onclick="runSequencing()">▶ Recalcular</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn danger" onclick="clearAllPedidos()">🗑 Limpar Todos</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn" onclick="exportRelatorioCliente()">⬇ Relatório por Cliente</button>
+      <div style="flex:1"></div>
+      <span id="seq-status" style="color:var(--text3);font-size:11px"></span>
+    </div>
+    <div class="scroll-area">
+      <table id="pedidos-table">
+        <thead>
+          <tr>
+            <th>★</th>
+            <th title="Travar posição no sequenciamento">🔒</th>
+            <th>#</th>
+            <th>Status</th>
+            <th>Pedido</th>
+            <th>Cód. Cofelma</th>
+            <th>Tipo</th>
+            <th>Grupo PDM</th>
+            <th>Modificador</th>
+            <th>Data Requisição</th>
+            <th>Cliente</th>
+            <th>Descrição</th>
+            <th>Prev. Entrega</th>
+            <th>Conclusão Est.</th>
+            <th>Situação</th>
+            <th>T. Total (h)</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="pedidos-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== ABA GANTT ===== -->
+  <div class="tab-panel" id="tab-gantt">
+    <div class="toolbar">
+      <button class="btn primary" onclick="openGanttWindow()">↗ Abrir em Nova Janela</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn" onclick="exportExcel()">⬇ Exportar Excel</button>
+      <div class="toolbar-sep"></div>
+      <button class="btn" onclick="exportAtividadesDiarias()">📅 Lista Diária por Projetista</button>
+      <div style="flex:1"></div>
+      <span style="color:var(--text3);font-size:11px">Agrupado por projetista • Passe o mouse sobre as barras para detalhes</span>
+    </div>
+    <div id="gantt-wrap">
+      <canvas id="gantt-canvas"></canvas>
+    </div>
+    <div id="summary-cards">
+      <div class="summary-card"><div class="val" id="sc-pedidos">0</div><div class="lbl">Pedidos</div></div>
+      <div class="summary-card"><div class="val" id="sc-horas">0h</div><div class="lbl">Total de Horas</div></div>
+      <div class="summary-card"><div class="val" id="sc-proj">0</div><div class="lbl">Projetistas Ativos</div></div>
+      <div class="summary-card"><div class="val" id="sc-fim">—</div><div class="lbl">Conclusão Estimada</div></div>
+    </div>
+  </div>
+
+  <!-- ===== ABA CARGA ===== -->
+  <div class="tab-panel" id="tab-carga">
+    <div class="toolbar">
+      <span class="toolbar-label">Visualizar por:</span>
+      <div class="strategy-group">
+        <button class="strategy-btn active" id="carga-view-dia"   onclick="setCargaView('dia')">Dia</button>
+        <button class="strategy-btn"        id="carga-view-semana" onclick="setCargaView('semana')">Semana</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <span class="toolbar-label">Projetista:</span>
+      <select id="carga-filter-proj" onchange="renderCarga()" style="width:160px;padding:4px 8px;font-size:12px">
+        <option value="todos">Todos</option>
+      </select>
+      <div style="flex:1"></div>
+      <div style="display:flex;gap:18px;align-items:center;font-size:11px">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#185FA5;border-radius:2px;display:inline-block"></span>Normal</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#854F0B;border-radius:2px;display:inline-block"></span>Sobrecarga (&gt;9h)</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#2e3a48;border-radius:2px;border:1px dashed #5a7080;display:inline-block"></span>Ocioso</span>
+      </div>
+    </div>
+    <!-- KPI row -->
+    <div id="carga-kpis" style="display:flex;flex-shrink:0;border-bottom:1px solid var(--border)"></div>
+    <!-- Chart area -->
+    <div style="flex:1;overflow:auto;padding:16px 20px" id="carga-chart-area">
+      <canvas id="carga-canvas" style="display:block"></canvas>
+    </div>
+  </div>
+
+  <!-- ===== ABA PROJETISTAS ===== -->
+  <div class="tab-panel" id="tab-projetistas">
+    <div class="toolbar">
+      <button class="btn primary" onclick="addProjetista()">＋ Adicionar Projetista</button>
+    </div>
+    <div class="scroll-area" style="padding:16px">
+      <div id="projetistas-list"></div>
+    </div>
+  </div>
+
+  <!-- ===== ABA TEMPOS ===== -->
+  <div class="tab-panel" id="tab-tempos">
+    <div class="toolbar">
+      <button class="btn primary" onclick="addTempoRow()">＋ Nova Linha</button>
+      <button class="btn" onclick="openTemposPaste()">📋 Colar da Planilha</button>
+      <button class="btn" onclick="resetTempos()">↺ Restaurar Padrão</button>
+    </div>
+    <div class="scroll-area">
+      <table id="tempos-table">
+        <thead>
+          <tr>
+            <th>Grupo PDM</th>
+            <th>Modificador</th>
+            <th>T. Desenvolvimento (h)</th>
+            <th>T. Revisão Desenho (h)</th>
+            <th>T. Elaboração CER (h)</th>
+            <th>T. Revisão CER (h)</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tempos-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ===== ABA FERIADOS ===== -->
+  <div class="tab-panel" id="tab-feriados">
+    <div class="toolbar">
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="date" id="feriado-date-input" style="width:160px">
+        <input type="text" id="feriado-desc-input" placeholder="Descrição" style="width:240px">
+        <button class="btn primary" onclick="addFeriado()">＋ Adicionar</button>
+      </div>
+      <div class="toolbar-sep"></div>
+      <button class="btn" onclick="loadFeriadosBR()">Carregar Feriados BR</button>
+    </div>
+    <div class="scroll-area" style="padding:16px">
+      <div id="feriados-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== MODAL ===== -->
+<div id="modal-overlay">
+  <div id="modal-box">
+    <h2 id="modal-title">Novo Pedido</h2>
+
+    <!-- Import mode tabs (only for new pedido) -->
+    <div class="import-tabs" id="modal-import-tabs">
+      <button class="import-tab-btn active" onclick="switchImportTab('manual')">✏ Preencher Manualmente</button>
+      <button class="import-tab-btn" onclick="switchImportTab('paste')">📋 Colar da Planilha</button>
+    </div>
+
+    <!-- MANUAL PANEL -->
+    <div class="import-panel active" id="import-panel-manual">
+      <div class="form-grid" id="modal-form">
+        <div class="form-group">
+          <label>Status *</label>
+          <select id="f-status">
+            <option value="1">Aguardando análise</option>
+            <option value="2" selected>Aberta</option>
+            <option value="3">Aguardando revisão de desenho</option>
+            <option value="4">Em revisão de desenho</option>
+            <option value="5">Aguardando elaboração de CER</option>
+            <option value="6">Em elaboração CER</option>
+            <option value="7">Aguardando revisão de CER</option>
+            <option value="8">Em revisão CER</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Prioridade</label>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:6px;cursor:pointer">
+            <input type="checkbox" id="f-prioridade">
+            <span style="color:var(--text2)">Item prioritário (topo da fila)</span>
+          </label>
+        </div>
+        <div class="form-group">
+          <label>Grupo PDM *</label>
+          <select id="f-grupo" onchange="updateModificadores()"></select>
+        </div>
+        <div class="form-group">
+          <label>Modificador *</label>
+          <select id="f-modificador"></select>
+        </div>
+        <div class="form-group">
+          <label>Pedido</label>
+          <input type="text" id="f-pedido" placeholder="Nº do pedido">
+        </div>
+        <div class="form-group">
+          <label>Produto Cód. Cofelma</label>
+          <input type="text" id="f-codigo" placeholder="Código do produto">
+        </div>
+        <div class="form-group">
+          <label>Tipo</label>
+          <input type="text" id="f-tipo" placeholder="Ex: Desenvolvimento, Alteração [Avulsa]">
+        </div>
+        <div class="form-group">
+          <label>Data Requisição</label>
+          <input type="datetime-local" id="f-data-req">
+        </div>
+        <div class="form-group">
+          <label>Cliente</label>
+          <input type="text" id="f-cliente" placeholder="Nome do cliente">
+        </div>
+        <div class="form-group">
+          <label>Previsão Entrega *</label>
+          <input type="date" id="f-prev-entrega">
+        </div>
+        <div class="form-group full">
+          <label>Descrição do Item</label>
+          <textarea id="f-descricao" rows="2" placeholder="Descrição técnica do item"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASTE PANEL -->
+    <div class="import-panel" id="import-panel-paste">
+      <div class="form-group" style="margin-bottom:10px">
+        <label style="color:var(--text3);font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;display:block;margin-bottom:6px">
+          Cole os dados copiados da planilha (com ou sem cabeçalho)
+        </label>
+        <div style="color:var(--text3);font-size:11px;margin-bottom:8px;line-height:1.6">
+          Colunas esperadas:
+          <span style="color:var(--accent2);font-family:monospace">Status · Grupo PDM · Modificador · Pedido · Cód.Cofelma · Tipo · Data Requisição · Cliente · Descrição · Previsão Entrega</span>
+        </div>
+        <textarea id="paste-zone" placeholder="Cole aqui os dados copiados do Excel / planilha (Ctrl+V)..." rows="5" oninput="parsePasteData(this.value)" onpaste="setTimeout(()=>parsePasteData(document.getElementById('paste-zone').value),10)"></textarea>
+      </div>
+
+      <div id="paste-preview">
+        <div id="paste-summary"></div>
+        <div style="max-height:220px;overflow-y:auto;margin-top:8px;border:1px solid var(--border);border-radius:4px">
+          <table id="paste-preview-table">
+            <thead>
+              <tr>
+                <th style="width:50px">Status</th>
+                <th>Grupo PDM</th>
+                <th>Modificador</th>
+                <th>Pedido</th>
+                <th>Cód. Cofelma</th>
+                <th>Tipo</th>
+                <th>Data Req.</th>
+                <th>Cliente</th>
+                <th>Descrição</th>
+                <th>Prev. Entrega</th>
+                <th style="width:60px">Validação</th>
+              </tr>
+            </thead>
+            <tbody id="paste-preview-body"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;color:var(--text3);font-size:11px">
+          ⚠ Linhas com <span style="color:var(--warn)">aviso</span> serão importadas com Grupo PDM/Modificador padrão ou datas ausentes. Linhas com <span style="color:var(--danger)">erro</span> serão ignoradas.
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+      <button class="btn primary" id="modal-save-btn" onclick="saveModalAction()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TOOLTIP ===== -->
+<div id="gantt-tooltip"></div>
+<div id="notification"></div>
+
+<script>
+// ============================================================
+// DATA DEFAULTS
+// ============================================================
+const DEFAULT_TEMPOS = [
+  ['VEN_HEL_LINEAR_MT','A36',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','Carbonitretado',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','Hardox',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','Inox',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','Raex',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','SAC/COR',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','1045',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_MT','1045 Temperado',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','A36',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','Carbonitretado',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','Hardox',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','Inox',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','Raex',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','SAC/COR',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','1045',2,1,0.2,0.2],
+  ['VEN_HEL_LINEAR_UND','1045 Temperado',2,1,0.2,0.2],
+  ['VEN_PASSOAVULSO','P.A. LISO A36',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. C/ RECORTE A36',2.18,4.16,0.05,0.45],
+  ['VEN_PASSOAVULSO','P.A. M.P. TERC. FLG',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. M.P. TERC. CHP',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. LISO 1045',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. C/ RECORTE 1045',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. LISO IND. 1045',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. C/ RECORTE IND. 1045',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. LISO INOX',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. C/ RECORTE INOX',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. ESPECIAL',2.18,5.23,2.30,3.20],
+  ['VEN_PASSOAVULSO','P.A. C/ REC ESPECIAL',2.18,5.23,2.30,3.20],
+  ['VEN_TR_LAM','INSPEÇÃO',4.00,4.49,3.95,2.33],
+  ['VEN_TR_LAM','SEM USI/PINTURA',0.17,5.49,4.21,1.39],
+  ['VEN_TR_LAM','PONT/USI/ PINTURA',6.27,17.09,0.83,0.98],
+  ['VEN_TR_LAM','PONT/USI/PINT/BAL',4.00,4.49,3.95,2.33],
+  ['VEN_TR_LAM','PONT SOLD/ PINTURA',4.00,4.49,3.95,2.33],
+  ['VEN_TR_LAM','PONT SOLD/ SEM PINT',4.00,4.49,3.95,2.33],
+  ['VEN_TR_LAM','PONT SOLD/PINT/BAL',2.24,3.08,0.41,0.06],
+  ['VEN_TR_LAM','SEM USI/SEM PINTURA',2.80,6.19,2.94,1.07],
+  ['VEN_TR_LAM','USINAGEM / PINTURA',2.80,6.19,2.94,1.07],
+  ['VEN_TR_LAM_IND 1045','INSPEÇÃO',4.78,1.60,0.39,0.34],
+  ['VEN_TR_LAM_IND 1045','SEM USI/PINTURA',4.78,1.60,0.39,0.34],
+  ['VEN_TR_LAM_IND 1045','PONT/USI/ PINTURA',13.90,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT/USI/PINT/BAL',13.90,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT SOLD/ PINTURA',13.90,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT SOLD/ SEM PINT',13.90,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT SOLD/PINT/BAL',2.49,0.91,3.92,0.88],
+  ['VEN_TR_LAM_IND 1045','SEM USI/SEM PINTURA',4.78,1.60,0.39,0.34],
+  ['VEN_TR_LAM_IND 1045','USINAGEM / PINTURA',4.78,1.60,0.39,0.34],
+  ['VEN_TR_PP_CARBONO','INSPEÇÃO',6.02,1.45,0.18,0.69],
+  ['VEN_TR_PP_CARBONO','PONT SOLD/ PINTURA',3.85,2.10,0.66,0.43],
+  ['VEN_TR_PP_CARBONO','PONT SOLD/ SEM PINT',3.34,1.57,0.03,0.14],
+  ['VEN_TR_PP_CARBONO','PONT SOLD/PINT/BAL',3.34,1.57,0.03,0.14],
+  ['VEN_TR_PP_CARBONO','PONT/USI/ PINTURA',3.49,1.63,6.65,0.70],
+  ['VEN_TR_PP_CARBONO','PONT/USI/PINT/BAL',3.34,1.57,0.03,0.14],
+  ['VEN_TR_PP_CARBONO','PONT/USI/SEM PINTURA',1.16,24.02,1.16,4.93],
+  ['VEN_TR_PP_CARBONO','SEM USI/PINTURA',0.88,10.92,0.51,0.88],
+  ['VEN_TR_PP_CARBONO','SEM USI/SEM PINTURA',0.47,16.13,0.33,0.63],
+  ['VEN_TR_PP_CARBONO','USINAGEM / PINTURA',0.76,10.21,2.69,1.16],
+  ['VEN_TR_PP_CARBONO','USINAGEM / SEM PINTURA',0.94,0.48,0.08,0.23],
+  ['VEN_TR_PP_CARBONITR','INSPEÇÃO',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','SEM USI/PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','PONT/USI/ PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','PONT/USI/PINT/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','PONT SOLD/ PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','PONT SOLD/ SEM PINT',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','PONT SOLD/PINT/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','SEM USI/SEM PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','USINAGEM / PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_CARBONITR','USINAGEM / SEM PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','INSPEÇÃO',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','SEM USINAGEM',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','COM USINAGEM',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','PONT PARAF/USI',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','PONT PARAF/USI/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','PONT SOLD',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_GALV','PONT SOLD/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_INOX','INSPEÇÃO',1.00,1.00,1.00,1.00],
+  ['VEN_TR_PP_INOX','SEM USINAGEM',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_INOX','COM USINAGEM',0.41,3.50,0.22,0.79],
+  ['VEN_TR_PP_INOX','PONT PARAF/USI',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_INOX','PONT PARAF/USI/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_INOX','PONT SOLD',3.19,6.06,2.21,0.54],
+  ['VEN_TR_PP_INOX','PONT SOLD/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','INSPEÇÃO',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','SEM USI/PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','PONT/USI/ PINTURA',0.66,4.13,0.22,0.34],
+  ['VEN_TR_PP_HARD','PONT/USI/PINT/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','PONT SOLD/ PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','PONT SOLD/ SEM PINT',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','PONT SOLD/PINT/BAL',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','SEM USI/SEM PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','USINAGEM / PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_HARD','USINAGEM / SEM PINTURA',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_1045_IND','INSPEÇÃO',4.00,2.00,0.30,0.30],
+  ['VEN_TR_PP_1045_IND','SEM USI/PINTURA',0.33,0.01,0.03,0.35],
+  ['VEN_TR_PP_1045_IND','PONT/USI/ PINTURA',1.77,0.03,0.07,0.14],
+  ['VEN_TR_PP_1045_IND','PONT/USI/PINT/BAL',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_1045_IND','PONT SOLD/ PINTURA',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_1045_IND','PONT SOLD/ SEM PINT',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_1045_IND','PONT SOLD/PINT/BAL',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_1045_IND','SEM USI/SEM PINTURA',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_1045_IND','USINAGEM / PINTURA',0.64,0.27,0.12,0.22],
+  ['VEN_TR_PP_1045_IND','USINAGEM / SEM PINTURA',2.51,9.34,1.92,1.29],
+  ['VEN_TR_PP_MIST.HOR','C/ FACEAMENTO (F+F)',4.34,8.44,2.96,0.87],
+  ['VEN_TR_PP_MIST.HOR','C/ FACEAMENTO (F+P)',4.34,8.44,2.96,0.87],
+  ['VEN_TR_PP_MIST.HOR','S/ FACEAMENTO',4.34,8.44,2.96,0.87],
+  ['VEN_TR_PP_MIST.VER','IPACOL',4.34,8.44,2.96,0.87],
+  ['VEN_TR_PP_MIST.VER','CLIENTES',4.34,8.44,2.96,0.87],
+  ['VEN_TR_PLATAF.','INSPEÇÃO',4.37,1.97,0.17,0.05],
+  ['VEN_TR_PLATAF.','SEM PINTURA',4.00,0.03,0.02,0.15],
+  ['VEN_TR_PLATAF.','COM PINTURA (CEN.)',14.70,7.27,1.33,8.25],
+  ['VEN_TR_PLATAF.','COM PINTURA (EXT.)',4.37,1.97,0.17,0.05],
+  ['VEN_TR_PLATAF.','COM PINTURA (BIP.)',4.37,1.97,0.17,0.05],
+  ['VEN_TR_PLATAF.','ESPECIAL',4.37,1.97,0.17,0.05],
+  ['VEN_CALHA','Galvanizada',6.08,5.62,3.05,4.09],
+  ['VEN_CALHA','A36',6.08,5.62,3.05,4.09],
+  ['VEN_CALHA','Inox',6.08,5.62,3.05,4.09],
+  ['VEN_CHUPIM','A36',5.42,4.54,1.35,4.22],
+  ['VEN_CHUPIM','Inox',5.42,4.54,1.35,4.22],
+  ['VEN_VARR_MAN','Galvanizada',8.00,4.00,0.20,0.20],
+  ['VEN_VARR_MAN','A36',8.00,4.00,0.20,0.20],
+  ['VEN_VARR_AUT','PADRÃO',8.00,4.00,0.20,0.20],
+  ['VEN_VARR_SEMI_AUT','PADRÃO',8.00,4.00,0.20,0.20],
+  ['VEN_PART_CALHA','BICA DE DESCARGA',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','BOCAL DE ENTRADA',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','DESCARGA INTERMED.',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','KIT ACIONAMENTO',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','MODULO ABAST.',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','Modulo Descarga',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','MODULO INTERMED.',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CALHA','PÉ DE APOIO',4.00,2.00,0.20,0.20],
+  ['VEN_PART_VAR_AUT','MOEGA',4.00,2.00,0.20,0.20],
+  ['VEN_PART_VAR_AUT','TRATOR',8.00,4.00,0.20,0.20],
+  ['VEN_PART_VAR_MAN','Chapeu',4.00,2.00,0.20,0.20],
+  ['VEN_PART_VAR_MAN','Kit Acionamento',4.00,2.00,0.20,0.20],
+  ['VEN_PART_VAR_MAN','Trator',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CHUPIM','Kit Acionamento',4.00,2.00,0.20,0.20],
+  ['VEN_PART_CHUPIM','Moega',4.00,2.00,0.20,0.20],
+  ['VEN_MANCAL_INTERM','MANCAL INTERM FUND.',4.00,2.00,0.20,0.20],
+  ['VEN_MANCAL_INTERM','MANCAL INTERM AÇO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','FUND VULC COM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','FUND VULC SEM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','GAIOLA',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','SOLD USI COM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','SOLD USI SEM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','SOLD VULC COM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_POLIA','SOLD VULC SEM EIXO',4.00,2.00,0.20,0.20],
+  ['VEN_PERFURAÇÃO','BROCA',4.00,2.00,0.20,0.20],
+  ['VEN_PERFURAÇÃO','ESTRUT. PERFURADOR',4.00,2.00,0.20,0.20],
+  ['VEN_PERFURAÇÃO','CONJ. PERFURADOR',4.00,2.00,0.20,0.20],
+  ['VEN_PEÇAS_USINADAS','PONTEIRAS / FLANGES',4.00,2.00,0.20,0.20],
+  ['VEN_PEÇAS_USINADAS','ENGRENAGENS',4.00,2.00,0.20,0.20],
+  ['VEN_CANALIZAÇÃO','TUBOS CANALIZAÇÃO',4.00,2.00,0.20,0.20],
+  ['VEN_CANALIZAÇÃO','ACESSÓRIOS C/ MONTAGEM',8.00,4.00,1.00,0.50],
+  ['VEN_CANALIZAÇÃO','ACESSÓRIOS S/ MONTAGEM',8.00,4.00,1.00,0.50],
+  ['VEN_CANALIZAÇÃO','COMPRADO',4.00,2.00,0.20,0.20],
+  ['VEN_TUBO_DESCARGA','TUBO SEM HELICOIDE',7.60,2.49,1.09,2.81],
+  ['VEN_TUBO_DESCARGA','TUBO COM HELICOIDE',7.60,2.49,1.09,2.81],
+  ['VEN_ROLO','ROLO FRESA',6.89,19.99,1.26,1.09],
+  ['VEN_ROLO','ROLO ENLEIRADOR',6.89,19.99,1.26,1.09],
+  ['VEN_PENEIRA','PENEIRA SEM TELA',8.00,4.00,1.00,0.50],
+  ['VEN_PENEIRA','PENEIRA COM TELA',8.00,4.00,1.00,0.50],
+  ['VEN_CHAPAS','Chapa Calandrada/sol',4.00,2.00,0.20,0.20],
+];
+
+const DEFAULT_PROJETISTAS = [
+  { id: 'p1', nome: 'Projetista 1', caps: { open: true, review: true, cer: true, cerrev: true } },
+  { id: 'p2', nome: 'Projetista 2', caps: { open: true, review: true, cer: true, cerrev: true } },
+  { id: 'p3', nome: 'Projetista 3', caps: { open: true, review: false, cer: true, cerrev: false } },
+  { id: 'p4', nome: 'Projetista 4', caps: { open: true, review: false, cer: true, cerrev: false } },
+];
+
+const STATUS_LABELS = {
+  1: 'Aguardando análise',
+  2: 'Aberta',
+  3: 'Aguardando revisão de desenho',
+  4: 'Em revisão de desenho',
+  5: 'Aguardando elaboração de CER',
+  6: 'Em elaboração CER',
+  7: 'Aguardando revisão de CER',
+  8: 'Em revisão CER',
+};
+
+const STATUS_CLASSES = { 1:'s1',2:'s2',3:'s3',4:'s4',5:'s5',6:'s6',7:'s7',8:'s8' };
+
+// Activity step definitions
+// [statusNum, label, capKey, timeColIndex]  (timeColIndex: 0=open,1=review,2=cer,3=cerrev)
+const STEPS = [
+  { status: 1, label: 'Aguardando análise', waiting: true },
+  { status: 2, label: 'Aberta', waiting: false, capKey: 'open', timeCol: 0 },
+  { status: 3, label: 'Aguardando revisão de desenho', waiting: true },
+  { status: 4, label: 'Em revisão de desenho', waiting: false, capKey: 'review', timeCol: 1 },
+  { status: 5, label: 'Aguardando elaboração de CER', waiting: true },
+  { status: 6, label: 'Em elaboração CER', waiting: false, capKey: 'cer', timeCol: 2 },
+  { status: 7, label: 'Aguardando revisão de CER', waiting: true },
+  { status: 8, label: 'Em revisão CER', waiting: false, capKey: 'cerrev', timeCol: 3 },
+];
+
+const ACT_COLORS = {
+  waiting: '#888780',
+  open: '#185FA5',
+  review: '#0F6E56',
+  cer: '#854F0B',
+  cerrev: '#993556',
+};
+
+const FERIADOS_BR_2025 = [
+  ['2025-01-01','Confraternização Universal'],
+  ['2025-04-18','Sexta-Feira Santa'],
+  ['2025-04-21','Tiradentes'],
+  ['2025-05-01','Dia do Trabalho'],
+  ['2025-06-19','Corpus Christi'],
+  ['2025-09-07','Independência do Brasil'],
+  ['2025-10-12','Nossa Senhora Aparecida'],
+  ['2025-11-02','Finados'],
+  ['2025-11-15','Proclamação da República'],
+  ['2025-12-25','Natal'],
+];
+const FERIADOS_BR_2026 = [
+  ['2026-01-01','Confraternização Universal'],
+  ['2026-04-03','Sexta-Feira Santa'],
+  ['2026-04-21','Tiradentes'],
+  ['2026-05-01','Dia do Trabalho'],
+  ['2026-06-04','Corpus Christi'],
+  ['2026-09-07','Independência do Brasil'],
+  ['2026-10-12','Nossa Senhora Aparecida'],
+  ['2026-11-02','Finados'],
+  ['2026-11-15','Proclamação da República'],
+  ['2026-12-25','Natal'],
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let state = {
+  pedidos: [],
+  projetistas: [],
+  tempos: [],
+  feriados: [],
+  strategy: 'entrega',
+  sequenciamento: [],
+  nextId: 1,
+  nextProjId: 5,
+};
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('cofelma_aps_v4');
+    if (s) {
+      const parsed = JSON.parse(s);
+      state = { ...state, ...parsed };
+      // Always replace tempos with the current DEFAULT_TEMPOS
+      // (ensures new table takes effect even for existing sessions)
+      state.tempos = JSON.parse(JSON.stringify(DEFAULT_TEMPOS));
+    } else {
+      // Try migrating pedidos/projetistas/feriados from old key
+      const old = localStorage.getItem('cofelma_aps_v3');
+      if (old) {
+        try {
+          const oldParsed = JSON.parse(old);
+          state.pedidos      = oldParsed.pedidos      || [];
+          state.projetistas  = oldParsed.projetistas  || JSON.parse(JSON.stringify(DEFAULT_PROJETISTAS));
+          state.feriados     = oldParsed.feriados     || [];
+          state.strategy     = oldParsed.strategy     || 'entrega';
+          state.nextId       = oldParsed.nextId       || 1;
+          state.nextProjId   = oldParsed.nextProjId   || 5;
+          state.tempos       = JSON.parse(JSON.stringify(DEFAULT_TEMPOS));
+        } catch(e) { initDefaults(); }
+      } else {
+        initDefaults();
+      }
+    }
+  } catch(e) { initDefaults(); }
+}
+
+function saveState() {
+  localStorage.setItem('cofelma_aps_v4', JSON.stringify(state));
+  broadcastState();
+}
+
+function initDefaults() {
+  state.projetistas = JSON.parse(JSON.stringify(DEFAULT_PROJETISTAS));
+  state.tempos = JSON.parse(JSON.stringify(DEFAULT_TEMPOS));
+  state.feriados = [];
+  state.pedidos = [];
+  state.nextId = 1;
+  state.nextProjId = 5;
+  // Demo pedidos
+  addDemoPedidos();
+}
+
+function addDemoPedidos() {
+  state.pedidos = [
+    {
+      id: state.nextId++, status: 2, grupo: 'VEN_TR_PP_CARBONO', modificador: 'SEM USI/PINTURA',
+      pedido: '66928', codigo: '19601', tipo: 'Desenvolvimento',
+      dataReq: '2026-06-11T09:06', cliente: 'TOMINOX SERVICOS E MANUTENCAO INDUSTRIAL LTDA',
+      descricao: 'TP 6.2- CJ. ROSCA A36 #4,75 - Ø500 X Ø168 X 500 DIR TB #7,11 X 3000',
+      prevEntrega: '2026-07-08', prioridade: false
+    },
+    {
+      id: state.nextId++, status: 2, grupo: 'VEN_CANALIZAÇÃO', modificador: 'ACESSÓRIOS C/ MONTAGEM',
+      pedido: '', codigo: 'COF 09 320 20000-S', tipo: 'Alteração [Avulsa]',
+      dataReq: '2026-06-09T15:18', cliente: 'METALURGICA COFELMA LTDA',
+      descricao: 'CA 18.2- PENDULAR 4 SAIDAS Ø320',
+      prevEntrega: '2026-06-19', prioridade: false
+    }
+  ];
+}
+
+function broadcastState() {
+  try {
+    const bc = new BroadcastChannel('cofelma_aps');
+    bc.postMessage({ type: 'state', data: state });
+    bc.close();
+  } catch(e) {}
+}
+
+// ============================================================
+// CALENDAR UTILITIES
+// ============================================================
+const WORK_START_AM = 7 * 60 + 30;   // 07:30
+const WORK_END_AM   = 12 * 60 + 30;  // 12:30
+const WORK_START_PM = 13 * 60 + 30;  // 13:30
+const WORK_END_PM   = 17 * 60 + 30;  // 17:30
+const WORK_MINUTES_AM = WORK_END_AM - WORK_START_AM;   // 300
+const WORK_MINUTES_PM = WORK_END_PM - WORK_START_PM;   // 240
+const WORK_MINUTES_DAY = WORK_MINUTES_AM + WORK_MINUTES_PM; // 540
+
+let _feriadoSet = null;
+function getFeriadoSet() {
+  if (!_feriadoSet) {
+    _feriadoSet = new Set(state.feriados.map(f => f[0]));
+  }
+  return _feriadoSet;
+}
+function invalidateFeriados() { _feriadoSet = null; }
+
+function isWorkDay(date) {
+  const d = new Date(date);
+  const dow = d.getDay();
+  if (dow === 0 || dow === 6) return false;
+  const key = d.toISOString().slice(0, 10);
+  return !getFeriadoSet().has(key);
+}
+
+function nextWorkDay(date) {
+  const d = new Date(date);
+  d.setDate(d.getDate() + 1);
+  while (!isWorkDay(d)) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+// Convert a Date to "minutes into work day" (0-539) or null if outside work hours
+// Returns: { dayStart: Date (07:30 that day), workMin: number }
+function dateToWorkMin(dt) {
+  const d = new Date(dt);
+  const dayStart = new Date(d);
+  dayStart.setHours(7, 30, 0, 0);
+  const mins = (d - dayStart) / 60000;
+  let workMin;
+  if (mins < 0) workMin = 0;
+  else if (mins <= WORK_MINUTES_AM) workMin = mins;
+  else if (mins < WORK_MINUTES_AM + 60) workMin = WORK_MINUTES_AM; // lunch break → snap to PM start
+  else if (mins <= WORK_MINUTES_AM + 60 + WORK_MINUTES_PM) workMin = WORK_MINUTES_AM + (mins - WORK_MINUTES_AM - 60);
+  else workMin = WORK_MINUTES_DAY; // past 17:30
+  return { dayStart, workMin };
+}
+
+// Add `minutes` of work time to `fromDate`, respecting jornada and feriados
+function addWorkMinutes(fromDate, minutes) {
+  let dt = new Date(fromDate);
+
+  // Snap to workday start if needed
+  if (!isWorkDay(dt)) {
+    dt = new Date(dt);
+    while (!isWorkDay(dt)) dt.setDate(dt.getDate() + 1);
+    dt.setHours(7, 30, 0, 0);
+  }
+
+  let remaining = minutes;
+
+  while (remaining > 0) {
+    // How many work minutes remain today from dt?
+    const dayStart = new Date(dt);
+    dayStart.setHours(7, 30, 0, 0);
+    const dtMins = (dt - dayStart) / 60000;
+
+    let workMinNow;
+    if (dtMins < 0) {
+      dt.setHours(7, 30, 0, 0);
+      workMinNow = 0;
+    } else if (dtMins < WORK_MINUTES_AM) {
+      workMinNow = dtMins;
+    } else if (dtMins < WORK_MINUTES_AM + 60) {
+      dt.setHours(13, 30, 0, 0);
+      workMinNow = WORK_MINUTES_AM;
+    } else if (dtMins < WORK_MINUTES_AM + 60 + WORK_MINUTES_PM) {
+      workMinNow = WORK_MINUTES_AM + (dtMins - WORK_MINUTES_AM - 60);
+    } else {
+      // past 17:30 → next day
+      const nd = nextWorkDay(dt);
+      nd.setHours(7, 30, 0, 0);
+      dt = nd;
+      workMinNow = 0;
+      continue;
+    }
+
+    const remainingToday = WORK_MINUTES_DAY - workMinNow;
+
+    if (remaining <= remainingToday) {
+      // fits today
+      dt = addWorkMinutesInDay(dt, remaining);
+      remaining = 0;
+    } else {
+      remaining -= remainingToday;
+      const nd = nextWorkDay(dt);
+      nd.setHours(7, 30, 0, 0);
+      dt = nd;
+    }
+  }
+  return dt;
+}
+
+// Add minutes within the same day respecting lunch break
+function addWorkMinutesInDay(dt, mins) {
+  const d = new Date(dt);
+  const dayStart = new Date(d); dayStart.setHours(7,30,0,0);
+  const dtMins = (d - dayStart) / 60000;
+
+  let pos; // position in work-time
+  if (dtMins < 0) pos = 0;
+  else if (dtMins <= WORK_MINUTES_AM) pos = dtMins;
+  else if (dtMins < WORK_MINUTES_AM + 60) pos = WORK_MINUTES_AM;
+  else pos = WORK_MINUTES_AM + (dtMins - WORK_MINUTES_AM - 60);
+
+  const newPos = pos + mins;
+  let resultMins;
+  if (newPos <= WORK_MINUTES_AM) {
+    resultMins = newPos;
+  } else {
+    resultMins = newPos + 60; // add lunch gap
+  }
+  const result = new Date(dayStart);
+  result.setMinutes(result.getMinutes() + resultMins);
+  return result;
+}
+
+// Snap date to current or next work moment
+function snapToWork(dt) {
+  let d = new Date(dt);
+  while (!isWorkDay(d)) {
+    d.setDate(d.getDate() + 1);
+    d.setHours(7, 30, 0, 0);
+  }
+  const dayStart = new Date(d); dayStart.setHours(7,30,0,0);
+  const dayEnd = new Date(d); dayEnd.setHours(17,30,0,0);
+  if (d < dayStart) { d.setHours(7,30,0,0); return d; }
+  if (d > dayEnd) {
+    const nd = nextWorkDay(d); nd.setHours(7,30,0,0); return nd;
+  }
+  // lunch
+  const lunchStart = new Date(d); lunchStart.setHours(12,30,0,0);
+  const lunchEnd = new Date(d); lunchEnd.setHours(13,30,0,0);
+  if (d > lunchStart && d < lunchEnd) { d.setHours(13,30,0,0); }
+  return d;
+}
+
+// ============================================================
+// SEQUENCING ALGORITHM
+// ============================================================
+function getTempoKey(grupo, modificador) {
+  return state.tempos.find(t => t[0] === grupo && t[1] === modificador);
+}
+
+function getTotalTime(grupo, modificador) {
+  const row = getTempoKey(grupo, modificador);
+  if (!row) return 0;
+  return row[2] + row[3] + row[4] + row[5];
+}
+
+function runSequencing() {
+  invalidateFeriados();
+  const now = new Date();
+
+  // ── 1. Sort items by priority + strategy ──────────────────────
+  let items = [...state.pedidos];
+  const priority = items.filter(p => p.prioridade);
+  const rest     = items.filter(p => !p.prioridade);
+
+  function sortFn(a, b) {
+    if (state.strategy === 'entrega') {
+      return getTotalTime(a.grupo, a.modificador) - getTotalTime(b.grupo, b.modificador);
+    }
+    return new Date(a.prevEntrega) - new Date(b.prevEntrega);
+  }
+  priority.sort(sortFn);
+  rest.sort(sortFn);
+  items = [...priority, ...rest];
+
+  // Assign a sort-order index so the ready-queue respects the original
+  // item priority when multiple tasks become available at the same time.
+  const itemOrder = {};
+  items.forEach((item, i) => { itemOrder[item.id] = i; });
+
+  // ── 2. State tables ───────────────────────────────────────────
+  // projFreeAt[pid]  = Date when projetista next becomes free
+  const projFreeAt = {};
+  state.projetistas.forEach(p => { projFreeAt[p.id] = snapToWork(now); });
+
+  // itemFreeAt[id]   = Date when the item's previous step finished
+  const itemFreeAt = {};
+  items.forEach(item => { itemFreeAt[item.id] = snapToWork(now); });
+
+  // nextStepIdx[id]  = index into STEPS array for the item's next active step
+  const nextStepIdx = {};
+  items.forEach(item => {
+    const startStatus = parseInt(item.status);
+    nextStepIdx[item.id] = STEPS.findIndex(s => s.status >= startStatus && !s.waiting);
+    if (nextStepIdx[item.id] === -1) nextStepIdx[item.id] = STEPS.length;
+  });
+
+  // Pre-fill "waiting" entries up to the first active step for each item
+  const seq = [];
+
+  items.forEach(item => {
+    const startStatus = parseInt(item.status);
+    STEPS.forEach(step => {
+      if (step.status < startStatus) return;
+      if (!step.waiting) return;
+      const firstActive = STEPS.find(s => s.status >= startStatus && !s.waiting);
+      if (firstActive && step.status < firstActive.status) {
+        seq.push({ itemId: item.id, stepStatus: step.status, label: step.label,
+                   waiting: true, projetista: null, inicio: null, fim: null, duracaoH: 0, item });
+      }
+    });
+  });
+
+  // pending[item.id]     = stepIdx of the step waiting to be scheduled
+  // lastProjForItem[id]  = id of projetista who did the previous step of this item
+  const pending = {};
+  const lastProjForItem = {};
+  items.forEach(item => {
+    pending[item.id] = nextStepIdx[item.id];
+    lastProjForItem[item.id] = null;
+  });
+
+  // ── 2b. Pre-load LOCKED items ─────────────────────────────────
+  // Locked items have their slots fixed. Inject them into seq directly and
+  // advance projFreeAt / itemFreeAt so free items schedule around them.
+  const lockedItemIds = new Set();
+
+  items.forEach(item => {
+    if (!item.travado || !item.lockedSlots || item.lockedSlots.length === 0) return;
+    lockedItemIds.add(item.id);
+
+    let lastFim = null;
+    item.lockedSlots.forEach(slot => {
+      const inicio = new Date(slot.inicio);
+      const fim    = new Date(slot.fim);
+
+      seq.push({
+        itemId: item.id,
+        stepStatus: slot.stepStatus,
+        label: slot.label,
+        waiting: false,
+        locked: true,
+        projetista: slot.projetista,
+        projetistaNome: slot.projetistaNome,
+        inicio, fim,
+        duracaoH: slot.duracaoH,
+        capKey: slot.capKey,
+        item,
+      });
+
+      // Block the projetista during the locked slot's time window
+      if (!projFreeAt[slot.projetista] || fim > projFreeAt[slot.projetista]) {
+        projFreeAt[slot.projetista] = fim;
+      }
+      lastFim = fim;
+    });
+
+    // Mark item as fully scheduled — skip in the ready-queue loop
+    pending[item.id] = STEPS.length;
+    if (lastFim) itemFreeAt[item.id] = lastFim;
+  });
+
+  // ── 3. Ready-queue loop ───────────────────────────────────────
+
+  const MAX_ITER = items.length * STEPS.length + 100;
+  let iter = 0;
+
+  while (iter++ < MAX_ITER) {
+    // ── Collect schedulable tasks ────────────────────────────────
+    const ready = [];
+    items.forEach(item => {
+      const si = pending[item.id];
+      if (si === undefined || si >= STEPS.length) return;
+      const step = STEPS[si];
+      if (!step || step.waiting) return;
+      ready.push({ item, step, si });
+    });
+
+    if (ready.length === 0) break;
+
+    // ── Find best (task, projetista) pair ────────────────────────
+    // "Best" = the pair whose computed START time is earliest.
+    // When tied on start time, respect itemOrder (priority + strategy sort).
+    // A projetista is eligible only if:
+    //   1. They have the capability for this step.
+    //   2. Their projFreeAt <= computed start (i.e. no overlap — guaranteed by
+    //      taking max(projFreeAt, itemFreeAt) as the start, so this is always true).
+    //   3. They did NOT do the immediately preceding step of this same item
+    //      (unless they are the only eligible projetista).
+
+    let bestTask  = null;
+    let bestStart = null;
+    let bestProj  = null;
+
+    ready.forEach(({ item, step }) => {
+      const allEligible = state.projetistas.filter(p => p.caps[step.capKey]);
+      if (allEligible.length === 0) return;
+
+      const preferred = allEligible.filter(p => p.id !== lastProjForItem[item.id]);
+      const pool = preferred.length > 0 ? preferred : allEligible;
+
+      pool.forEach(proj => {
+        // Earliest this projetista can start this task:
+        // must wait for both the projetista to be free AND the item's previous step to finish.
+        const earliestMs = Math.max(
+          projFreeAt[proj.id].getTime(),
+          itemFreeAt[item.id].getTime()
+        );
+        const candidateStart = snapToWork(new Date(earliestMs));
+
+        const isBetter =
+          bestStart === null ||
+          candidateStart.getTime() < bestStart.getTime() ||
+          (
+            candidateStart.getTime() === bestStart.getTime() &&
+            itemOrder[item.id] < itemOrder[bestTask.item.id]
+          );
+
+        if (isBetter) {
+          bestTask  = { item, step };
+          bestStart = candidateStart;
+          bestProj  = proj;
+        }
+      });
+    });
+
+    if (!bestTask || !bestProj) break;
+
+    // ── Assign ───────────────────────────────────────────────────
+    const { item, step } = bestTask;
+    const tempoRow = getTempoKey(item.grupo, item.modificador);
+    const horas    = tempoRow ? (parseFloat(tempoRow[2 + step.timeCol]) || 0) : 0;
+    const inicio   = bestStart;
+    const fim      = addWorkMinutes(inicio, horas * 60);
+
+    // Update state IMMEDIATELY so next iteration sees the projetista as busy.
+    projFreeAt[bestProj.id]  = fim;
+    itemFreeAt[item.id]      = fim;
+    lastProjForItem[item.id] = bestProj.id;
+
+    seq.push({
+      itemId: item.id,
+      stepStatus: step.status,
+      label: step.label,
+      waiting: false,
+      projetista: bestProj.id,
+      projetistaNome: bestProj.nome,
+      inicio, fim,
+      duracaoH: horas,
+      capKey: step.capKey,
+      item,
+    });
+
+    // ── Advance this item's pending pointer ───────────────────────
+    // Find the current step index in STEPS
+    const currentSi = STEPS.findIndex(s => s.status === step.status);
+    let nextSi = currentSi + 1;
+    // Skip and record any "waiting" markers
+    while (nextSi < STEPS.length && STEPS[nextSi].waiting) {
+      const ws = STEPS[nextSi];
+      const startStatus = parseInt(item.status);
+      if (ws.status >= startStatus) {
+        seq.push({
+          itemId: item.id, stepStatus: ws.status, label: ws.label,
+          waiting: true, projetista: null, inicio: null, fim: null, duracaoH: 0, item,
+        });
+      }
+      nextSi++;
+    }
+    pending[item.id] = nextSi < STEPS.length ? nextSi : STEPS.length;
+  }
+
+  // Sort seq by inicio time for clean rendering
+  seq.sort((a, b) => {
+    if (!a.inicio && !b.inicio) return 0;
+    if (!a.inicio) return -1;
+    if (!b.inicio) return 1;
+    return a.inicio - b.inicio;
+  });
+
+  state.sequenciamento = seq;
+  saveState();
+  renderGantt();
+  renderSummary();
+  renderPedidosTable();
+  if (document.getElementById('tab-carga').classList.contains('active')) renderCarga();
+  notify('Sequenciamento recalculado com sucesso');
+  document.getElementById('seq-status').textContent = `Última atualização: ${new Date().toLocaleTimeString('pt-BR')}`;
+}
+
+// ============================================================
+// TAB NAVIGATION
+// ============================================================
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const names = ['pedidos','gantt','carga','projetistas','tempos','feriados'];
+    b.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'gantt') { setTimeout(renderGantt, 50); }
+  if (name === 'carga') { setTimeout(renderCarga, 50); }
+}
+
+// ============================================================
+// PEDIDOS TABLE
+// ============================================================
+
+// Returns the estimated completion date for a pedido (last fim in seq)
+function getPedidoConclusao(pedidoId) {
+  const slots = state.sequenciamento.filter(s => s.itemId === pedidoId && !s.waiting && s.fim);
+  if (!slots.length) return null;
+  return new Date(Math.max(...slots.map(s => new Date(s.fim).getTime())));
+}
+
+// Returns situação: 'ok' | 'late' | 'risk' | 'none'
+// risk = conclusão dentro de 2 dias úteis do prazo
+function getSituacao(p) {
+  const conclusao = getPedidoConclusao(p.id);
+  if (!conclusao) return 'none';
+  if (!p.prevEntrega) return 'none';
+  const prazo = new Date(p.prevEntrega + 'T23:59:59');
+  const diffMs = prazo - conclusao;
+  const diffDays = diffMs / 86400000;
+  if (diffMs < 0) return 'late';           // conclusão > prazo
+  if (diffDays <= 2) return 'risk';        // margem ≤ 2 dias
+  return 'ok';
+}
+
+function renderPedidosTable() {
+  const tbody = document.getElementById('pedidos-body');
+  if (state.pedidos.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="17"><div class="empty-state"><div class="icon">📋</div><div>Nenhum pedido cadastrado. Clique em "Novo Pedido" para começar.</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = state.pedidos.map((p, i) => {
+    const total = getTotalTime(p.grupo, p.modificador);
+    const isLocked = !!p.travado;
+    const conclusao = getPedidoConclusao(p.id);
+    const sit = getSituacao(p);
+
+    // Folga em dias (positivo = no prazo, negativo = atrasado)
+    let folgaStr = '';
+    if (conclusao && p.prevEntrega) {
+      const prazo = new Date(p.prevEntrega + 'T23:59:59');
+      const diffDays = Math.round((prazo - conclusao) / 86400000);
+      folgaStr = diffDays >= 0
+        ? `<span style="color:var(--text3);font-size:10px;display:block;margin-top:1px">+${diffDays}d folga</span>`
+        : `<span style="color:#e74c3c;font-size:10px;display:block;margin-top:1px">${diffDays}d atraso</span>`;
+    }
+
+    const sitLabels = { ok:'No prazo', late:'Atrasado', risk:'Em risco', none:'—' };
+    const sitClasses = { ok:'sit-ok', late:'sit-late', risk:'sit-risk', none:'sit-none' };
+
+    const conclusaoColor = sit === 'late' ? '#e74c3c' : sit === 'risk' ? '#e67e22' : 'var(--text)';
+
+    return `<tr style="${isLocked ? 'background:rgba(230,126,34,0.06)' : ''}">
+      <td style="text-align:center">
+        <span class="priority-star" style="cursor:pointer;opacity:${p.prioridade?1:0.2}" onclick="togglePriority(${p.id})" title="Prioridade">★</span>
+      </td>
+      <td style="text-align:center">
+        <button class="lock-btn ${isLocked?'locked':''}" onclick="toggleLock(${p.id})"
+          title="${isLocked ? 'Travado — clique para destravar' : 'Clique para travar posição no sequenciamento'}">
+          ${isLocked ? '🔒' : '🔓'}
+        </button>
+      </td>
+      <td style="color:var(--text3);font-size:11px">${i+1}</td>
+      <td><span class="status-badge ${STATUS_CLASSES[p.status]}">${STATUS_LABELS[p.status]}</span></td>
+      <td class="monospace">${p.pedido || '—'}</td>
+      <td class="monospace" style="font-size:11px">${p.codigo || '—'}</td>
+      <td style="color:var(--text2);font-size:11px">${p.tipo || '—'}</td>
+      <td style="font-size:11px;color:var(--accent2)">${p.grupo}</td>
+      <td style="font-size:11px">${p.modificador}</td>
+      <td style="font-size:11px;color:var(--text2)">${formatDT(p.dataReq)}</td>
+      <td style="font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${p.cliente||''}">${p.cliente || '—'}</td>
+      <td style="font-size:11px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2)" title="${p.descricao||''}">${p.descricao || '—'}</td>
+      <td style="font-size:11px;white-space:nowrap">${formatDate(p.prevEntrega)}</td>
+      <td style="font-size:11px;white-space:nowrap;color:${conclusaoColor}">
+        ${conclusao ? formatDTFull(conclusao) : '<span style="color:var(--text3)">—</span>'}
+        ${folgaStr}
+      </td>
+      <td><span class="sit-badge ${sitClasses[sit]}">${sitLabels[sit]}</span></td>
+      <td style="font-family:monospace;color:var(--ok)">${total.toFixed(2)}h</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn small" onclick="openModalEdit(${p.id})">✏</button>
+          <button class="btn small danger" onclick="deletePedido(${p.id})">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function isLate(p) {
+  return getSituacao(p) === 'late';
+}
+
+// ============================================================
+// RELATÓRIO POR CLIENTE
+// ============================================================
+function exportRelatorioCliente() {
+  if (typeof XLSX === 'undefined') { alert('Biblioteca XLSX não carregada.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // ── Sheet 1: Resumo por cliente ──────────────────────────────
+  const clienteMap = {};
+  state.pedidos.forEach(p => {
+    const cli = p.cliente || '(sem cliente)';
+    if (!clienteMap[cli]) clienteMap[cli] = [];
+    clienteMap[cli].push(p);
+  });
+
+  const resumoRows = [
+    ['Cliente','Qtd Pedidos','Horas Totais','No Prazo','Em Risco','Atrasados','Sem Sequência','Conclusão Mais Tarde']
+  ];
+  Object.entries(clienteMap).sort((a,b) => a[0].localeCompare(b[0])).forEach(([cli, pedidos]) => {
+    let ok=0, risk=0, late=0, none=0, maxConc=null;
+    pedidos.forEach(p => {
+      const sit = getSituacao(p);
+      if (sit==='ok') ok++;
+      else if (sit==='risk') risk++;
+      else if (sit==='late') late++;
+      else none++;
+      const c = getPedidoConclusao(p.id);
+      if (c && (!maxConc || c > maxConc)) maxConc = c;
+    });
+    const totalH = pedidos.reduce((a,p) => a + getTotalTime(p.grupo, p.modificador), 0);
+    resumoRows.push([
+      cli, pedidos.length, parseFloat(totalH.toFixed(2)),
+      ok, risk, late, none,
+      maxConc ? formatDTFull(maxConc) : '—'
+    ]);
+  });
+  const wsResumo = XLSX.utils.aoa_to_sheet(resumoRows);
+  // Column widths
+  wsResumo['!cols'] = [40,12,12,10,10,10,14,22].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, wsResumo, 'Resumo por Cliente');
+
+  // ── Sheet 2: Detalhe por cliente ─────────────────────────────
+  const detalheRows = [
+    ['Cliente','Pedido','Cód. Cofelma','Tipo','Descrição','Status','Grupo PDM','Modificador',
+     'Data Requisição','Prev. Entrega','Conclusão Estimada','Folga (dias)','Situação','T. Total (h)']
+  ];
+  Object.entries(clienteMap).sort((a,b) => a[0].localeCompare(b[0])).forEach(([cli, pedidos]) => {
+    pedidos.forEach(p => {
+      const conclusao = getPedidoConclusao(p.id);
+      const sit = getSituacao(p);
+      const sitLabels = { ok:'No prazo', late:'Atrasado', risk:'Em risco', none:'—' };
+      let folga = '';
+      if (conclusao && p.prevEntrega) {
+        const prazo = new Date(p.prevEntrega + 'T23:59:59');
+        folga = Math.round((prazo - conclusao) / 86400000);
+      }
+      detalheRows.push([
+        cli,
+        p.pedido || '',
+        p.codigo || '',
+        p.tipo || '',
+        p.descricao || '',
+        STATUS_LABELS[p.status] || '',
+        p.grupo,
+        p.modificador,
+        p.dataReq ? formatDTFull(new Date(p.dataReq)) : '',
+        p.prevEntrega ? formatDate(p.prevEntrega) : '',
+        conclusao ? formatDTFull(conclusao) : '—',
+        folga === '' ? '—' : folga,
+        sitLabels[sit],
+        parseFloat(getTotalTime(p.grupo, p.modificador).toFixed(2)),
+      ]);
+    });
+    // blank separator between clients
+    detalheRows.push(new Array(14).fill(''));
+  });
+  const wsDetalhe = XLSX.utils.aoa_to_sheet(detalheRows);
+  wsDetalhe['!cols'] = [36,10,18,18,40,22,20,22,18,14,18,12,12,12].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, wsDetalhe, 'Detalhe por Cliente');
+
+  // ── Sheet 3: Pedidos Atrasados ───────────────────────────────
+  const atrasadosRows = [
+    ['Cliente','Pedido','Cód. Cofelma','Descrição','Prev. Entrega','Conclusão Estimada','Atraso (dias)','T. Total (h)']
+  ];
+  state.pedidos
+    .filter(p => getSituacao(p) === 'late' || getSituacao(p) === 'risk')
+    .sort((a,b) => {
+      const ca = getPedidoConclusao(a.id), cb = getPedidoConclusao(b.id);
+      if (!ca && !cb) return 0; if (!ca) return 1; if (!cb) return -1;
+      return ca - cb;
+    })
+    .forEach(p => {
+      const conclusao = getPedidoConclusao(p.id);
+      const prazo = p.prevEntrega ? new Date(p.prevEntrega + 'T23:59:59') : null;
+      const atraso = conclusao && prazo ? Math.round((conclusao - prazo) / 86400000) : '—';
+      atrasadosRows.push([
+        p.cliente || '(sem cliente)',
+        p.pedido || '',
+        p.codigo || '',
+        p.descricao || '',
+        p.prevEntrega ? formatDate(p.prevEntrega) : '—',
+        conclusao ? formatDTFull(conclusao) : '—',
+        atraso,
+        parseFloat(getTotalTime(p.grupo, p.modificador).toFixed(2)),
+      ]);
+    });
+  const wsAtrasados = XLSX.utils.aoa_to_sheet(atrasadosRows);
+  wsAtrasados['!cols'] = [36,10,18,40,14,18,14,12].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, wsAtrasados, 'Atrasados e Em Risco');
+
+  const ts = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  XLSX.writeFile(wb, `Cofelma_Relatorio_Clientes_${ts}.xlsx`);
+  notify('Relatório por cliente exportado com sucesso');
+}
+
+function togglePriority(id) {
+  const p = state.pedidos.find(x => x.id === id);
+  if (p) { p.prioridade = !p.prioridade; saveState(); runSequencing(); }
+}
+
+function toggleLock(id) {
+  const p = state.pedidos.find(x => x.id === id);
+  if (!p) return;
+
+  if (p.travado) {
+    // Unlock: clear saved slots for this item
+    p.travado = false;
+    delete p.lockedSlots;
+    saveState();
+    runSequencing();
+    notify(`${p.codigo || p.pedido || '#'+p.id} — desbloqueado`);
+  } else {
+    // Lock: save the current sequenciamento slots for this item
+    const slots = state.sequenciamento.filter(s => s.itemId === id && !s.waiting && s.inicio);
+    if (slots.length === 0) {
+      notify('Calcule o sequenciamento antes de travar este item.', true);
+      return;
+    }
+    p.travado = true;
+    // Persist only the essential lock data (projetista, inicio, fim per step)
+    p.lockedSlots = slots.map(s => ({
+      stepStatus: s.stepStatus,
+      label: s.label,
+      capKey: s.capKey,
+      projetista: s.projetista,
+      projetistaNome: s.projetistaNome,
+      inicio: s.inicio instanceof Date ? s.inicio.toISOString() : s.inicio,
+      fim: s.fim instanceof Date ? s.fim.toISOString() : s.fim,
+      duracaoH: s.duracaoH,
+    }));
+    saveState();
+    renderPedidosTable();
+    notify(`${p.codigo || p.pedido || '#'+p.id} — travado no sequenciamento 🔒`);
+  }
+}
+
+function deletePedido(id) {
+  if (!confirm('Excluir este pedido?')) return;
+  state.pedidos = state.pedidos.filter(p => p.id !== id);
+  saveState();
+  runSequencing();
+}
+
+function clearAllPedidos() {
+  if (!confirm(`Limpar todos os ${state.pedidos.length} pedidos? Esta ação não pode ser desfeita.`)) return;
+  state.pedidos = [];
+  state.sequenciamento = [];
+  saveState();
+  renderPedidosTable();
+  renderGantt();
+  renderSummary();
+  notify('Todos os pedidos foram removidos');
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+let editingId = null;
+let activeImportTab = 'manual';
+let parsedPasteRows = [];
+
+function openModalAdd() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Novo Pedido';
+  clearForm();
+  populateGrupos();
+  // Show tabs, reset to manual
+  document.getElementById('modal-import-tabs').style.display = 'flex';
+  switchImportTab('manual');
+  // Reset paste area
+  document.getElementById('paste-zone').value = '';
+  document.getElementById('paste-preview').style.display = 'none';
+  parsedPasteRows = [];
+  document.getElementById('modal-save-btn').textContent = 'Salvar';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openModalEdit(id) {
+  editingId = id;
+  const p = state.pedidos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('modal-title').textContent = 'Editar Pedido';
+  // Hide paste tab on edit
+  document.getElementById('modal-import-tabs').style.display = 'none';
+  switchImportTab('manual');
+  populateGrupos();
+  document.getElementById('f-status').value = p.status;
+  document.getElementById('f-prioridade').checked = !!p.prioridade;
+  document.getElementById('f-grupo').value = p.grupo;
+  updateModificadores();
+  document.getElementById('f-modificador').value = p.modificador;
+  document.getElementById('f-pedido').value = p.pedido || '';
+  document.getElementById('f-codigo').value = p.codigo || '';
+  document.getElementById('f-tipo').value = p.tipo || '';
+  document.getElementById('f-data-req').value = p.dataReq || '';
+  document.getElementById('f-cliente').value = p.cliente || '';
+  document.getElementById('f-descricao').value = p.descricao || '';
+  document.getElementById('f-prev-entrega').value = p.prevEntrega || '';
+  document.getElementById('modal-save-btn').textContent = 'Salvar';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function clearForm() {
+  ['f-pedido','f-codigo','f-tipo','f-data-req','f-cliente','f-descricao','f-prev-entrega'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('f-status').value = 2;
+  document.getElementById('f-prioridade').checked = false;
+}
+
+function switchImportTab(tab) {
+  activeImportTab = tab;
+  document.querySelectorAll('.import-tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && tab === 'manual') || (i === 1 && tab === 'paste'));
+  });
+  document.getElementById('import-panel-manual').classList.toggle('active', tab === 'manual');
+  document.getElementById('import-panel-paste').classList.toggle('active', tab === 'paste');
+  if (tab === 'paste') {
+    document.getElementById('modal-save-btn').textContent = 'Importar Pedidos';
+    setTimeout(() => document.getElementById('paste-zone').focus(), 50);
+  } else {
+    document.getElementById('modal-save-btn').textContent = 'Salvar';
+  }
+}
+
+function saveModalAction() {
+  if (activeImportTab === 'paste' && !editingId) {
+    importPasteRows();
+  } else {
+    savePedido();
+  }
+}
+
+function populateGrupos() {
+  const grupos = [...new Set(state.tempos.map(t => t[0]))].sort();
+  const sel = document.getElementById('f-grupo');
+  sel.innerHTML = grupos.map(g => `<option value="${g}">${g}</option>`).join('');
+  updateModificadores();
+}
+
+function updateModificadores() {
+  const grupo = document.getElementById('f-grupo').value;
+  const mods = state.tempos.filter(t => t[0] === grupo).map(t => t[1]);
+  document.getElementById('f-modificador').innerHTML = mods.map(m => `<option value="${m}">${m}</option>`).join('');
+}
+
+function savePedido() {
+  const grupo = document.getElementById('f-grupo').value;
+  const mod = document.getElementById('f-modificador').value;
+  const status = parseInt(document.getElementById('f-status').value);
+  const prevEntrega = document.getElementById('f-prev-entrega').value;
+
+  if (!grupo || !mod || !prevEntrega) {
+    alert('Preencha os campos obrigatórios: Grupo PDM, Modificador e Previsão de Entrega.');
+    return;
+  }
+
+  const data = {
+    status,
+    grupo, modificador: mod,
+    pedido: document.getElementById('f-pedido').value,
+    codigo: document.getElementById('f-codigo').value,
+    tipo: document.getElementById('f-tipo').value,
+    dataReq: document.getElementById('f-data-req').value,
+    cliente: document.getElementById('f-cliente').value,
+    descricao: document.getElementById('f-descricao').value,
+    prevEntrega,
+    prioridade: document.getElementById('f-prioridade').checked,
+  };
+
+  if (editingId) {
+    const idx = state.pedidos.findIndex(p => p.id === editingId);
+    if (idx >= 0) state.pedidos[idx] = { ...state.pedidos[idx], ...data };
+  } else {
+    state.pedidos.push({ id: state.nextId++, ...data });
+  }
+
+  closeModal();
+  saveState();
+  runSequencing();
+}
+
+// ============================================================
+// PASTE IMPORT
+// ============================================================
+
+// Maps textual status labels to status numbers
+const STATUS_MAP = {
+  'aguardando análise': 1, 'aguardando analise': 1,
+  'aberta': 2,
+  'aguardando revisão de desenho': 3, 'aguardando revisao de desenho': 3,
+  'em revisão de desenho': 4, 'em revisao de desenho': 4,
+  'aguardando elaboração de cer': 5, 'aguardando elaboracao de cer': 5,
+  'em elaboração cer': 6, 'em elaboracao cer': 6,
+  'aguardando revisão de cer': 7, 'aguardando revisao de cer': 7,
+  'em revisão cer': 8, 'em revisao cer': 8,
+};
+
+// Column header synonyms → canonical index
+// Order: 0=status 1=grupo 2=modificador 3=pedido 4=codigo 5=tipo 6=dataReq 7=cliente 8=descricao 9=prevEntrega
+const COL_SYNONYMS = [
+  ['status'],                                          // 0
+  ['grupo pdm', 'grupo_pdm', 'gruppdm', 'grupo'],      // 1
+  ['modificador'],                                     // 2
+  ['pedido', 'nº pedido', 'n pedido', 'num pedido'],   // 3
+  ['produto cód cofelma','produto cod cofelma','cód cofelma','cod cofelma','código cofelma','codigo cofelma','produto cód. cofelma'], // 4
+  ['tipo'],                                            // 5
+  ['data requisição','data requisicao','data req','data requisição','datarequisição'], // 6
+  ['cliente nome','cliente','nome cliente'],            // 7
+  ['descrição item','descricao item','descrição','descricao','descrição do item'], // 8
+  ['previsão entrega pedido','previsao entrega pedido','previsão entrega','previsao entrega','prev entrega','prev. entrega'], // 9
+];
+
+function detectColMap(headers) {
+  // Returns array of 10 items: for each canonical col, the index in headers (or -1)
+  const map = new Array(10).fill(-1);
+  const norm = h => h.trim().toLowerCase().replace(/\s+/g,' ');
+  headers.forEach((h, i) => {
+    const hn = norm(h);
+    COL_SYNONYMS.forEach((syns, ci) => {
+      if (syns.some(s => hn === s || hn.includes(s))) {
+        if (map[ci] === -1) map[ci] = i;
+      }
+    });
+  });
+  return map;
+}
+
+// Parse BR date formats: dd/mm/yyyy hh:mm:ss or dd/mm/yyyy hh:mm or dd/mm/yyyy
+function parseBRDate(s) {
+  if (!s || !s.trim()) return { date: '', datetime: '', ok: false };
+  const str = s.trim();
+  // Try dd/mm/yyyy hh:mm:ss or dd/mm/yyyy hh:mm
+  const m1 = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m1) {
+    const [,d,mo,y,h,mi] = m1;
+    const iso = `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+    const dt = `${iso}T${h.padStart(2,'0')}:${mi.padStart(2,'0')}`;
+    return { date: iso, datetime: dt, ok: true };
+  }
+  // Try dd/mm/yyyy
+  const m2 = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m2) {
+    const [,d,mo,y] = m2;
+    const iso = `${y}-${mo.padStart(2,'0')}-${d.padStart(2,'0')}`;
+    return { date: iso, datetime: iso, ok: true };
+  }
+  // Try yyyy-mm-dd
+  const m3 = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m3) {
+    return { date: str.slice(0,10), datetime: str.slice(0,16) || str.slice(0,10), ok: true };
+  }
+  return { date: '', datetime: '', ok: false };
+}
+
+function parsePasteData(raw) {
+  parsedPasteRows = [];
+  const pz = document.getElementById('paste-zone');
+  const preview = document.getElementById('paste-preview');
+
+  if (!raw || !raw.trim()) {
+    pz.className = '';
+    preview.style.display = 'none';
+    return;
+  }
+
+  // Split into lines, filter empty
+  const lines = raw.split('\n').map(l => l.replace(/\r$/, ''));
+  const nonEmpty = lines.filter(l => l.trim());
+  if (nonEmpty.length === 0) { preview.style.display = 'none'; return; }
+
+  // Detect separator: tab is standard Excel paste
+  const sep = '\t';
+  const rows = nonEmpty.map(l => l.split(sep));
+
+  // Detect if first row is header
+  let colMap;
+  let dataRows;
+  const firstNorm = rows[0][0] ? rows[0][0].trim().toLowerCase() : '';
+  const isHeader = COL_SYNONYMS[0].some(s => firstNorm.includes(s)) ||
+                   COL_SYNONYMS[1].some(s => firstNorm.includes(s)) ||
+                   firstNorm === 'status';
+
+  if (isHeader) {
+    colMap = detectColMap(rows[0]);
+    dataRows = rows.slice(1).filter(r => r.some(c => c.trim()));
+  } else {
+    // Assume fixed column order: status, grupo, mod, pedido, codigo, tipo, dataReq, cliente, desc, prevEntrega
+    colMap = [0,1,2,3,4,5,6,7,8,9];
+    dataRows = rows.filter(r => r.some(c => c.trim()));
+  }
+
+  const getCol = (row, ci) => {
+    const idx = colMap[ci];
+    if (idx === -1 || idx >= row.length) return '';
+    return (row[idx] || '').trim();
+  };
+
+  parsedPasteRows = dataRows.map((row, ri) => {
+    const statusRaw = getCol(row, 0);
+    const grupo = getCol(row, 1);
+    const modificador = getCol(row, 2);
+    const pedido = getCol(row, 3);
+    const codigo = getCol(row, 4);
+    const tipo = getCol(row, 5);
+    const dataReqRaw = getCol(row, 6);
+    const cliente = getCol(row, 7);
+    const descricao = getCol(row, 8);
+    const prevEntregaRaw = getCol(row, 9);
+
+    // Validate & map status
+    const statusNum = STATUS_MAP[statusRaw.toLowerCase().trim()] || null;
+
+    // Validate grupo+modificador
+    const tempoMatch = state.tempos.find(t => t[0] === grupo && t[1] === modificador);
+    const grupoExists = state.tempos.some(t => t[0] === grupo);
+
+    // Parse dates
+    const reqParsed = parseBRDate(dataReqRaw);
+    const entregaParsed = parseBRDate(prevEntregaRaw);
+
+    // Determine row status
+    let rowStatus = 'ok';
+    const warnings = [];
+    const errors = [];
+
+    if (!grupo) errors.push('Grupo PDM vazio');
+    else if (!grupoExists) warnings.push(`Grupo "${grupo}" não encontrado`);
+    if (!modificador && grupo) warnings.push('Modificador vazio');
+    if (grupo && modificador && !tempoMatch) warnings.push(`Combinação Grupo+Modificador não encontrada na tabela de tempos`);
+    if (!entregaParsed.ok) errors.push('Previsão de entrega inválida');
+    if (!statusNum) warnings.push(`Status "${statusRaw}" não reconhecido → será "Aberta"`);
+    if (dataReqRaw && !reqParsed.ok) warnings.push('Data de Requisição inválida');
+
+    if (errors.length > 0) rowStatus = 'error';
+    else if (warnings.length > 0) rowStatus = 'warn';
+
+    return {
+      rowStatus, warnings, errors,
+      statusNum: statusNum || 2,
+      grupo, modificador,
+      pedido, codigo, tipo,
+      dataReq: reqParsed.ok ? reqParsed.datetime : '',
+      cliente, descricao,
+      prevEntrega: entregaParsed.ok ? entregaParsed.date : '',
+      // display values
+      statusRaw, dataReqRaw, prevEntregaRaw,
+    };
+  });
+
+  // Render preview
+  const okCount = parsedPasteRows.filter(r => r.rowStatus === 'ok').length;
+  const warnCount = parsedPasteRows.filter(r => r.rowStatus === 'warn').length;
+  const errCount = parsedPasteRows.filter(r => r.rowStatus === 'error').length;
+
+  document.getElementById('paste-summary').innerHTML = `
+    <span>Total: <strong style="color:var(--white)">${parsedPasteRows.length}</strong> linha(s)</span>
+    <span class="ok">✓ ${okCount} OK</span>
+    ${warnCount ? `<span class="warn">⚠ ${warnCount} com aviso</span>` : ''}
+    ${errCount ? `<span class="err">✕ ${errCount} com erro (serão ignoradas)</span>` : ''}
+  `;
+
+  document.getElementById('paste-preview-body').innerHTML = parsedPasteRows.map(r => {
+    const tipText = [...r.warnings, ...r.errors].join('; ');
+    const statusLabel = { ok: 'OK', warn: 'Aviso', error: 'Erro' }[r.rowStatus];
+    return `<tr class="row-${r.rowStatus}" title="${tipText}">
+      <td>${r.statusRaw || '—'}</td>
+      <td style="color:${r.grupo?'':'var(--danger)'}">${r.grupo || '⚠ vazio'}</td>
+      <td style="color:${r.modificador?'':'var(--warn)'}">${r.modificador || '—'}</td>
+      <td>${r.pedido || '—'}</td>
+      <td>${r.codigo || '—'}</td>
+      <td>${r.tipo || '—'}</td>
+      <td>${r.dataReqRaw || '—'}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">${r.cliente || '—'}</td>
+      <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis">${r.descricao || '—'}</td>
+      <td style="color:${r.prevEntrega?'':'var(--danger)'}">${r.prevEntregaRaw || '⚠ vazio'}</td>
+      <td><span class="paste-row-status ${{ ok:'ok', warn:'warn', error:'err' }[r.rowStatus]}"
+        title="${tipText}">${statusLabel}</span></td>
+    </tr>`;
+  }).join('');
+
+  preview.style.display = 'block';
+  pz.className = errCount > 0 && okCount + warnCount === 0 ? 'has-error' : 'has-data';
+
+  const importable = okCount + warnCount;
+  document.getElementById('modal-save-btn').textContent =
+    importable > 0 ? `Importar ${importable} Pedido${importable > 1 ? 's' : ''}` : 'Importar Pedidos';
+}
+
+function importPasteRows() {
+  const toImport = parsedPasteRows.filter(r => r.rowStatus !== 'error');
+  if (toImport.length === 0) {
+    alert('Nenhuma linha válida para importar. Corrija os erros na planilha e cole novamente.');
+    return;
+  }
+
+  toImport.forEach(r => {
+    state.pedidos.push({
+      id: state.nextId++,
+      status: r.statusNum,
+      grupo: r.grupo,
+      modificador: r.modificador,
+      pedido: r.pedido,
+      codigo: r.codigo,
+      tipo: r.tipo,
+      dataReq: r.dataReq,
+      cliente: r.cliente,
+      descricao: r.descricao,
+      prevEntrega: r.prevEntrega,
+      prioridade: false,
+    });
+  });
+
+  closeModal();
+  saveState();
+  runSequencing();
+  notify(`${toImport.length} pedido(s) importado(s) com sucesso`);
+}
+
+// ============================================================
+// STRATEGY
+// ============================================================
+function setStrategy(s) {
+  state.strategy = s;
+  document.getElementById('strat-entrega').classList.toggle('active', s === 'entrega');
+  document.getElementById('strat-data').classList.toggle('active', s === 'data');
+  runSequencing();
+}
+
+// ============================================================
+// GANTT RENDERING
+// ============================================================
+const LABEL_W = 160;
+const ROW_H = 38;
+const HEADER_H = 36;
+const MIN_PX = 3; // px per minute
+
+let ganttHoverData = [];
+
+// Module-level gantt state (needed by drag system)
+let _ganttCtx = null;
+let _ganttWorkMsToX = null;
+let _ganttXToWorkMs = null;
+let _ganttProjIds = [];
+let _ganttProjNames = {};
+let _ganttDays = [];
+let _ganttXOffset = 0;
+let _ganttTotalH = 0;
+
+function renderGantt() {
+  const canvas = document.getElementById('gantt-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const seq = state.sequenciamento.filter(s => !s.waiting && s.inicio);
+  if (seq.length === 0) {
+    const wrap = document.getElementById('gantt-wrap');
+    canvas.width = wrap.clientWidth || 800;
+    canvas.height = 200;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#5a7080';
+    ctx.font = '14px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Nenhum sequenciamento disponível. Adicione pedidos e clique em Recalcular.', canvas.width/2, 100);
+    return;
+  }
+
+  // Group by projetista
+  const projIds = [...new Set(seq.map(s => s.projetista))];
+  const projNames = {};
+  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
+
+  // Time range
+  const allStarts = seq.map(s => s.inicio.getTime());
+  const allEnds = seq.map(s => s.fim.getTime());
+  const tMin = Math.min(...allStarts);
+  const tMax = Math.max(...allEnds);
+
+  // Generate day markers
+  const days = [];
+  let d = new Date(tMin); d.setHours(0,0,0,0);
+  const endDay = new Date(tMax); endDay.setHours(23,59,59,999);
+  while (d <= endDay) {
+    if (isWorkDay(d)) days.push(new Date(d));
+    d.setDate(d.getDate()+1);
+  }
+
+  // Build minute → pixel mapping counting only work minutes.
+  // xOffset: work-minutes from 07:30 of the first day up to the first task start,
+  // minus a small left-padding so the first bar doesn't start right at the label edge.
+  function calcWorkMin(ms) {
+    const dt = new Date(ms);
+    let total = 0;
+    days.forEach(day => {
+      const dayStart  = new Date(day); dayStart.setHours(7,30,0,0);
+      const dayAMEnd  = new Date(day); dayAMEnd.setHours(12,30,0,0);
+      const dayPMStart= new Date(day); dayPMStart.setHours(13,30,0,0);
+      const dayPMEnd  = new Date(day); dayPMEnd.setHours(17,30,0,0);
+      if (dt <= dayStart) return;
+      if (dt >= dayPMEnd) { total += WORK_MINUTES_DAY; return; }
+      if (dt >= dayPMStart) {
+        total += WORK_MINUTES_AM + Math.min((dt - dayPMStart)/60000, WORK_MINUTES_PM);
+      } else if (dt >= dayAMEnd) {
+        total += WORK_MINUTES_AM;
+      } else {
+        total += Math.min((dt - dayStart)/60000, WORK_MINUTES_AM);
+      }
+    });
+    return total;
+  }
+
+  // Offset: start the visible area 15 work-minutes before the earliest task,
+  // but never before 07:30 of the first day (offset floor = 0).
+  const LEFT_PAD_MIN = 15; // visible work-minutes before first bar
+  const xOffset = Math.max(0, calcWorkMin(tMin) - LEFT_PAD_MIN);
+
+  function workMsToX(ms) {
+    return LABEL_W + (calcWorkMin(ms) - xOffset) * MIN_PX;
+  }
+
+  // Inverse: pixel X → Date (snapped to nearest work minute)
+  function xToWorkMs(px) {
+    const workMin = (px - LABEL_W) / MIN_PX + xOffset;
+    // Walk through days accumulating work minutes
+    let remaining = workMin;
+    for (const day of days) {
+      if (remaining <= 0) {
+        const ds = new Date(day); ds.setHours(7,30,0,0);
+        return ds.getTime();
+      }
+      if (remaining <= WORK_MINUTES_AM) {
+        const ds = new Date(day); ds.setHours(7,30,0,0);
+        return ds.getTime() + remaining * 60000;
+      }
+      remaining -= WORK_MINUTES_AM;
+      if (remaining <= WORK_MINUTES_PM) {
+        const ps = new Date(day); ps.setHours(13,30,0,0);
+        return ps.getTime() + remaining * 60000;
+      }
+      remaining -= WORK_MINUTES_PM;
+    }
+    // Past all days — return end of last day
+    const last = days[days.length - 1];
+    const pe = new Date(last); pe.setHours(17,30,0,0);
+    return pe.getTime();
+  }
+
+  // Expose for drag system
+  _ganttCtx = ctx;
+  _ganttWorkMsToX = workMsToX;
+  _ganttXToWorkMs = xToWorkMs;
+  _ganttProjIds = projIds;
+  _ganttProjNames = projNames;
+  _ganttDays = days;
+  _ganttXOffset = xOffset;
+  _ganttTotalH = HEADER_H + projIds.length * ROW_H + 2;
+
+  // Total visible work minutes: from xOffset to end of last day
+  const totalWorkMin = days.length * WORK_MINUTES_DAY - xOffset;
+  const totalW = LABEL_W + totalWorkMin * MIN_PX + 40;
+  const totalH = HEADER_H + projIds.length * ROW_H + 2;
+
+  const wrap = document.getElementById('gantt-wrap');
+  canvas.width = Math.max(totalW, wrap.clientWidth || 800);
+  canvas.height = totalH;
+  canvas.style.width = canvas.width + 'px';
+  canvas.style.height = canvas.height + 'px';
+
+  const bg = '#111418';
+  const surface = '#1a1f26';
+  const surface2 = '#222832';
+  const border = '#2e3a48';
+  const border2 = '#3a4a5c';
+  const textColor = '#dce4ee';
+  const text2 = '#8fa4bc';
+  const text3 = '#5a7080';
+
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Draw day columns
+  let xCur = LABEL_W - xOffset * MIN_PX;
+  days.forEach((day, di) => {
+    const x0 = xCur;
+    const wDay = WORK_MINUTES_DAY * MIN_PX;
+
+    ctx.fillStyle = di % 2 === 0 ? bg : '#13171c';
+    ctx.fillRect(x0, 0, wDay, totalH);
+
+    // Day header
+    ctx.fillStyle = surface2;
+    ctx.fillRect(x0, 0, wDay, HEADER_H);
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, totalH); ctx.stroke();
+
+    ctx.fillStyle = text2;
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'center';
+    const label = day.toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit', month:'2-digit' });
+    ctx.fillText(label, x0 + wDay/2, 14);
+
+    // Hour marks: 07:30, 10:00, 12:30, 13:30, 15:30, 17:30
+    const hours = [
+      { h:7, m:30 }, { h:10, m:0 }, { h:12, m:30 },
+      { h:13, m:30 }, { h:15, m:30 }, { h:17, m:30 }
+    ];
+    hours.forEach(hm => {
+      const dt = new Date(day); dt.setHours(hm.h, hm.m, 0, 0);
+      const x = workMsToX(dt.getTime());
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 0.5;
+      ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(x, HEADER_H); ctx.lineTo(x, totalH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = text3;
+      ctx.font = '9px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${hm.h.toString().padStart(2,'0')}:${hm.m.toString().padStart(2,'0')}`, x, HEADER_H - 4);
+    });
+
+    xCur += wDay;
+  });
+
+  // Now draw rows
+  ganttHoverData = [];
+
+  projIds.forEach((pid, ri) => {
+    const y0 = HEADER_H + ri * ROW_H;
+    const pname = projNames[pid] || pid;
+
+    // Row bg alternating
+    ctx.fillStyle = ri % 2 === 0 ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0.02)';
+    ctx.fillRect(LABEL_W, y0, canvas.width - LABEL_W, ROW_H);
+
+    // Row separator
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(0, y0 + ROW_H); ctx.lineTo(canvas.width, y0 + ROW_H); ctx.stroke();
+
+    // Label area
+    ctx.fillStyle = surface;
+    ctx.fillRect(0, y0, LABEL_W, ROW_H);
+    ctx.strokeStyle = border2;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(LABEL_W, y0); ctx.lineTo(LABEL_W, y0 + ROW_H); ctx.stroke();
+
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText(pname, 12, y0 + ROW_H/2 + 4);
+
+    // Draw bars
+    const rowSeq = seq.filter(s => s.projetista === pid);
+    rowSeq.forEach(s => {
+      const x1 = workMsToX(s.inicio.getTime());
+      const x2 = workMsToX(s.fim.getTime());
+      const bw = Math.max(x2 - x1, 4);
+      const by = y0 + 5;
+      const bh = ROW_H - 10;
+
+      const colorMap = { open:'#185FA5', review:'#0F6E56', cer:'#854F0B', cerrev:'#993556' };
+      const col = colorMap[s.capKey] || '#888780';
+
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.roundRect(x1, by, bw, bh, 3);
+      ctx.fill();
+
+      // Priority border
+      if (s.item && s.item.prioridade) {
+        ctx.strokeStyle = '#f1c40f';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x1, by, bw, bh, 3);
+        ctx.stroke();
+      }
+
+      // Lock indicator — hatched overlay on locked bars
+      if (s.locked) {
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(x1, by, bw, bh, 3); ctx.clip();
+        ctx.strokeStyle = 'rgba(230,126,34,0.55)';
+        ctx.lineWidth = 1.5;
+        for (let lx = x1 - bh; lx < x1 + bw + bh; lx += 7) {
+          ctx.beginPath(); ctx.moveTo(lx, by); ctx.lineTo(lx + bh, by + bh); ctx.stroke();
+        }
+        ctx.restore();
+        // Orange border
+        ctx.strokeStyle = '#e67e22';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(x1, by, bw, bh, 3); ctx.stroke();
+      }
+
+      // Label inside bar
+      if (bw > 40) {
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.font = '9px Segoe UI';
+        ctx.textAlign = 'left';
+        const lbl = (s.item?.codigo || s.item?.pedido || `#${s.itemId}`);
+        ctx.fillText(lbl, x1 + 4, by + bh/2 + 3);
+      }
+
+      ganttHoverData.push({ x1, x2, y1: by, y2: by + bh, data: s });
+    });
+  });
+
+  // Now-line
+  const nowX = workMsToX(Date.now());
+  if (nowX > LABEL_W && nowX < canvas.width) {
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(nowX, HEADER_H); ctx.lineTo(nowX, totalH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#e74c3c';
+    ctx.font = 'bold 10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('AGORA', nowX, HEADER_H - 2);
+  }
+
+  // Sticky label border fix
+  ctx.strokeStyle = border2;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(LABEL_W, 0); ctx.lineTo(LABEL_W, totalH); ctx.stroke();
+}
+
+// ============================================================
+// GANTT DRAG & DROP
+// ============================================================
+const drag = {
+  active: false,
+  bar: null,          // the ganttHoverData entry being dragged
+  offsetX: 0,         // cursor offset within the bar at drag start
+  origProjIdx: 0,     // original projetista row index
+  ghostX: 0,
+  ghostY: 0,
+  ghostProjIdx: -1,
+  valid: false,
+  errorMsg: '',
+};
+
+function getCanvasPos(canvas, e) {
+  const rect = canvas.getBoundingClientRect();
+  return { mx: e.clientX - rect.left, my: e.clientY - rect.top };
+}
+
+function yToProjIdx(my) {
+  if (my < HEADER_H) return -1;
+  return Math.floor((my - HEADER_H) / ROW_H);
+}
+
+function drawDragGhost(canvas) {
+  if (!drag.active || !drag.bar) return;
+  const ctx = canvas.getContext('2d');
+  const s = drag.bar.data;
+  const bw = drag.bar.x2 - drag.bar.x1;
+  const bh = ROW_H - 10;
+  const gx = drag.ghostX - drag.offsetX;
+  const gy = drag.ghostProjIdx >= 0
+    ? HEADER_H + drag.ghostProjIdx * ROW_H + 5
+    : drag.bar.y1;
+
+  // Drop zone highlight (target row)
+  if (drag.ghostProjIdx >= 0 && drag.ghostProjIdx < _ganttProjIds.length) {
+    const rowY = HEADER_H + drag.ghostProjIdx * ROW_H;
+    ctx.fillStyle = drag.valid ? 'rgba(24,95,165,0.12)' : 'rgba(192,57,43,0.12)';
+    ctx.fillRect(LABEL_W, rowY, canvas.width - LABEL_W, ROW_H);
+    ctx.strokeStyle = drag.valid ? '#185FA5' : '#e74c3c';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.strokeRect(LABEL_W, rowY, canvas.width - LABEL_W, ROW_H);
+    ctx.setLineDash([]);
+  }
+
+  // Ghost bar
+  const colorMap = { open:'#185FA5', review:'#0F6E56', cer:'#854F0B', cerrev:'#993556' };
+  const col = colorMap[s.capKey] || '#888780';
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = col;
+  ctx.beginPath(); ctx.roundRect(gx, gy, Math.max(bw, 4), bh, 3); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Ghost bar outline
+  ctx.strokeStyle = drag.valid ? '#fff' : '#e74c3c';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(gx, gy, Math.max(bw, 4), bh, 3); ctx.stroke();
+
+  // Time label above ghost
+  if (_ganttXToWorkMs) {
+    const newStartMs = _ganttXToWorkMs(gx);
+    const newStart = new Date(newStartMs);
+    const timeStr = newStart.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+    ctx.fillStyle = drag.valid ? '#fff' : '#e74c3c';
+    ctx.font = 'bold 10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(timeStr, gx + bw / 2, gy - 4);
+  }
+
+  // Validation error message
+  if (!drag.valid && drag.errorMsg) {
+    ctx.fillStyle = '#e74c3c';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText('✕ ' + drag.errorMsg, LABEL_W + 6, gy + bh + 14);
+  }
+}
+
+function validateDrop(bar, newProjIdx, newStartMs) {
+  const s = bar.data;
+  if (newProjIdx < 0 || newProjIdx >= _ganttProjIds.length) {
+    return { valid: false, msg: 'Projetista inválido' };
+  }
+
+  const targetProjId = _ganttProjIds[newProjIdx];
+  const targetProj = state.projetistas.find(p => p.id === targetProjId);
+
+  // Capability check
+  if (!targetProj || !targetProj.caps[s.capKey]) {
+    const capLabels = { open:'Aberta', review:'Revisão de Desenho', cer:'Elaboração CER', cerrev:'Revisão CER' };
+    return { valid: false, msg: `${targetProj?.nome || targetProjId} não tem capacidade para ${capLabels[s.capKey]}` };
+  }
+
+  // Must not drop before "now"
+  if (newStartMs < Date.now() - 60000) {
+    return { valid: false, msg: 'Não é possível agendar no passado' };
+  }
+
+  // Cannot drop onto same projetista that did the immediately prev or next step of this item
+  const itemSlots = state.sequenciamento.filter(sl => sl.itemId === s.itemId && !sl.waiting);
+  const myIdx = itemSlots.findIndex(sl => sl.stepStatus === s.stepStatus);
+  const prevSlot = myIdx > 0 ? itemSlots[myIdx - 1] : null;
+  const nextSlot = myIdx < itemSlots.length - 1 ? itemSlots[myIdx + 1] : null;
+
+  if (prevSlot && prevSlot.projetista === targetProjId && prevSlot.projetista !== s.projetista) {
+    return { valid: false, msg: `Mesmo projetista que fez a etapa anterior` };
+  }
+  if (nextSlot && nextSlot.projetista === targetProjId && nextSlot.projetista !== s.projetista) {
+    return { valid: false, msg: `Mesmo projetista que fará a etapa seguinte` };
+  }
+
+  // New end time
+  const newEndMs = newStartMs + (s.fim.getTime() - s.inicio.getTime());
+
+  // Overlap check: target projetista must not have another slot in [newStart, newEnd]
+  const overlap = state.sequenciamento.find(sl =>
+    sl.projetista === targetProjId &&
+    sl.itemId !== s.itemId &&   // different item
+    sl.stepStatus !== s.stepStatus &&
+    !sl.waiting && sl.inicio && sl.fim &&
+    new Date(sl.inicio).getTime() < newEndMs &&
+    new Date(sl.fim).getTime() > newStartMs
+  );
+  if (overlap) {
+    const lbl = overlap.item?.codigo || overlap.item?.pedido || '#' + overlap.itemId;
+    return { valid: false, msg: `Conflito com ${lbl} no mesmo horário` };
+  }
+
+  return { valid: true, msg: '' };
+}
+
+function applyDrop(bar, newProjIdx, newStartMs) {
+  const s = bar.data;
+  const targetProjId = _ganttProjIds[newProjIdx];
+  const targetProj = state.projetistas.find(p => p.id === targetProjId);
+  const durationMs = s.fim.getTime() - s.inicio.getTime();
+  const newStart = snapToWork(new Date(newStartMs));
+  const newEnd = addWorkMinutes(newStart, s.duracaoH * 60);
+
+  // Update the sequenciamento entry
+  const slotIdx = state.sequenciamento.findIndex(sl =>
+    sl.itemId === s.itemId && sl.stepStatus === s.stepStatus
+  );
+  if (slotIdx === -1) return;
+
+  state.sequenciamento[slotIdx] = {
+    ...state.sequenciamento[slotIdx],
+    projetista: targetProjId,
+    projetistaNome: targetProj?.nome || targetProjId,
+    inicio: newStart,
+    fim: newEnd,
+  };
+
+  // Auto-lock: save all current slots for this item as lockedSlots
+  const pedido = state.pedidos.find(p => p.id === s.itemId);
+  if (pedido) {
+    const allSlots = state.sequenciamento.filter(sl => sl.itemId === s.itemId && !sl.waiting && sl.inicio);
+    pedido.travado = true;
+    pedido.lockedSlots = allSlots.map(sl => ({
+      stepStatus: sl.stepStatus,
+      label: sl.label,
+      capKey: sl.capKey,
+      projetista: sl.projetista,
+      projetistaNome: sl.projetistaNome,
+      inicio: sl.inicio instanceof Date ? sl.inicio.toISOString() : sl.inicio,
+      fim: sl.fim instanceof Date ? sl.fim.toISOString() : sl.fim,
+      duracaoH: sl.duracaoH,
+    }));
+    notify(`${pedido.codigo || pedido.pedido || '#'+pedido.id} movido e travado 🔒`);
+  }
+
+  saveState();
+  renderGantt();
+  renderPedidosTable();
+  renderSummary();
+}
+
+// ── Canvas event listeners ─────────────────────────────────
+(function attachGanttEvents() {
+  let canvas = null;
+
+  function getCanvas() {
+    if (!canvas) canvas = document.getElementById('gantt-canvas');
+    return canvas;
+  }
+
+  document.addEventListener('mousedown', e => {
+    const c = getCanvas();
+    if (!c || !c.contains(e.target)) return;
+    if (e.button !== 0) return;
+
+    const { mx, my } = getCanvasPos(c, e);
+    if (my < HEADER_H || mx < LABEL_W) return;
+
+    // Find bar under cursor
+    let found = null;
+    for (const bar of ganttHoverData) {
+      if (mx >= bar.x1 && mx <= bar.x2 && my >= bar.y1 && my <= bar.y2) {
+        found = bar; break;
+      }
+    }
+    if (!found) return;
+
+    drag.active = true;
+    drag.bar = found;
+    drag.offsetX = mx - found.x1;
+    drag.origProjIdx = yToProjIdx(my);
+    drag.ghostX = mx;
+    drag.ghostY = my;
+    drag.ghostProjIdx = drag.origProjIdx;
+    drag.valid = true;
+    drag.errorMsg = '';
+
+    c.style.cursor = 'grabbing';
+    document.getElementById('gantt-tooltip').style.display = 'none';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', e => {
+    const c = getCanvas();
+    if (!c) return;
+    const { mx, my } = getCanvasPos(c, e);
+    const tt = document.getElementById('gantt-tooltip');
+
+    if (drag.active && drag.bar) {
+      drag.ghostX = mx;
+      drag.ghostY = my;
+      drag.ghostProjIdx = yToProjIdx(my);
+
+      // Validate
+      if (_ganttXToWorkMs) {
+        const newStartMs = _ganttXToWorkMs(mx - drag.offsetX);
+        const result = validateDrop(drag.bar, drag.ghostProjIdx, newStartMs);
+        drag.valid = result.valid;
+        drag.errorMsg = result.msg;
+      }
+
+      // Redraw with ghost
+      renderGantt();
+      drawDragGhost(c);
+      tt.style.display = 'none';
+      return;
+    }
+
+    // Normal hover
+    if (!c.contains(e.target)) { tt.style.display = 'none'; return; }
+
+    let found = null;
+    for (const bar of ganttHoverData) {
+      if (mx >= bar.x1 && mx <= bar.x2 && my >= bar.y1 && my <= bar.y2) {
+        found = bar; break;
+      }
+    }
+
+    if (found) {
+      const s = found.data;
+      tt.innerHTML = `
+        <strong>${s.item?.codigo || s.item?.pedido || '#'+s.itemId}</strong><br>
+        ${s.item?.cliente || ''}<br>
+        <span style="color:var(--text3)">Atividade:</span> ${s.label}<br>
+        <span style="color:var(--text3)">Projetista:</span> ${s.projetistaNome || s.projetista}<br>
+        <span style="color:var(--text3)">Início:</span> ${formatDTFull(s.inicio)}<br>
+        <span style="color:var(--text3)">Fim:</span> ${formatDTFull(s.fim)}<br>
+        <span style="color:var(--text3)">Duração:</span> ${s.duracaoH.toFixed(2)}h
+        ${s.item?.prioridade ? '<br><span style="color:#f1c40f">★ Prioritário</span>' : ''}
+        ${s.locked ? '<br><span style="color:#e67e22">🔒 Travado</span>' : ''}
+        <br><span style="color:var(--text3);font-size:10px">Arraste para mover</span>
+      `;
+      tt.style.display = 'block';
+      tt.style.left = (e.clientX + 14) + 'px';
+      tt.style.top = (e.clientY - 10) + 'px';
+      c.style.cursor = 'grab';
+    } else {
+      tt.style.display = 'none';
+      c.style.cursor = 'default';
+    }
+  });
+
+  document.addEventListener('mouseup', e => {
+    if (!drag.active || !drag.bar) return;
+    const c = getCanvas();
+    if (c) c.style.cursor = 'default';
+
+    if (drag.valid && _ganttXToWorkMs) {
+      const newStartMs = _ganttXToWorkMs(drag.ghostX - drag.offsetX);
+      const newProjIdx = drag.ghostProjIdx;
+      const moved = newProjIdx !== drag.origProjIdx ||
+        Math.abs(drag.ghostX - drag.bar.x1 - drag.offsetX) > MIN_PX * 2;
+
+      if (moved) {
+        const result = validateDrop(drag.bar, newProjIdx, newStartMs);
+        if (result.valid) {
+          applyDrop(drag.bar, newProjIdx, newStartMs);
+        } else {
+          notify(`Movimento inválido: ${result.msg}`);
+          renderGantt();
+        }
+      } else {
+        renderGantt();
+      }
+    } else {
+      if (drag.errorMsg) notify(`Movimento inválido: ${drag.errorMsg}`);
+      renderGantt();
+    }
+
+    drag.active = false;
+    drag.bar = null;
+  });
+
+  // Cancel drag on Escape
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drag.active) {
+      drag.active = false;
+      drag.bar = null;
+      renderGantt();
+      if (getCanvas()) getCanvas().style.cursor = 'default';
+    }
+  });
+})();
+
+// ============================================================
+// SUMMARY CARDS
+// ============================================================
+function renderSummary() {
+  const seq = state.sequenciamento.filter(s => !s.waiting && s.fim);
+  const pedidosCount = state.pedidos.length;
+  const totalH = seq.reduce((a,s) => a + s.duracaoH, 0);
+  const projAtivos = new Set(seq.map(s => s.projetista)).size;
+  const lastEnd = seq.length ? new Date(Math.max(...seq.map(s => s.fim.getTime()))) : null;
+
+  document.getElementById('sc-pedidos').textContent = pedidosCount;
+  document.getElementById('sc-horas').textContent = totalH.toFixed(1) + 'h';
+  document.getElementById('sc-proj').textContent = projAtivos;
+  document.getElementById('sc-fim').textContent = lastEnd ? formatDTFull(lastEnd) : '—';
+}
+
+// ============================================================
+// CARGA (LOAD CHART)
+// ============================================================
+let cargaView = 'dia'; // 'dia' | 'semana'
+
+function setCargaView(v) {
+  cargaView = v;
+  document.getElementById('carga-view-dia').classList.toggle('active', v === 'dia');
+  document.getElementById('carga-view-semana').classList.toggle('active', v === 'semana');
+  renderCarga();
+}
+
+function renderCarga() {
+  const seq = state.sequenciamento.filter(s => !s.waiting && s.inicio && s.fim);
+
+  // Populate projetista filter
+  const filterSel = document.getElementById('carga-filter-proj');
+  const curVal = filterSel.value;
+  const projIds = [...new Set(seq.map(s => s.projetista))].filter(Boolean);
+  const projNames = {};
+  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
+  filterSel.innerHTML = '<option value="todos">Todos os projetistas</option>' +
+    projIds.map(pid => `<option value="${pid}" ${curVal===pid?'selected':''}>${projNames[pid]||pid}</option>`).join('');
+
+  const filterProj = filterSel.value;
+  const filteredSeq = filterProj === 'todos' ? seq : seq.filter(s => s.projetista === filterProj);
+
+  if (filteredSeq.length === 0) {
+    document.getElementById('carga-kpis').innerHTML = '';
+    const canvas = document.getElementById('carga-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = 600; canvas.height = 200;
+    ctx.fillStyle = '#111418'; ctx.fillRect(0,0,600,200);
+    ctx.fillStyle = '#5a7080'; ctx.font = '14px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText('Nenhum sequenciamento disponível. Calcule o sequenciamento primeiro.', 300, 100);
+    return;
+  }
+
+  // ── Build load data ─────────────────────────────────────────
+  // For each seq entry, compute how many work-hours fall on each day (or week)
+  // by splitting the task across calendar days.
+
+  // Get all days that have work
+  const allDates = new Set();
+  filteredSeq.forEach(s => {
+    let d = new Date(s.inicio); d.setHours(0,0,0,0);
+    const end = new Date(s.fim); end.setHours(23,59,59,999);
+    while (d <= end) {
+      if (isWorkDay(d)) allDates.add(d.toISOString().slice(0,10));
+      d.setDate(d.getDate()+1);
+    }
+  });
+  const sortedDays = [...allDates].sort();
+  if (sortedDays.length === 0) return;
+
+  // Compute work hours overlap between a task and a specific day
+  function hoursOnDay(s, dayStr) {
+    const dayStart = new Date(dayStr + 'T07:30:00');
+    const dayAMEnd = new Date(dayStr + 'T12:30:00');
+    const dayPMStart = new Date(dayStr + 'T13:30:00');
+    const dayEnd = new Date(dayStr + 'T17:30:00');
+    const tStart = new Date(s.inicio);
+    const tEnd   = new Date(s.fim);
+
+    // Intersect task with AM session
+    let h = 0;
+    const amS = Math.max(tStart, dayStart);
+    const amE = Math.min(tEnd,   dayAMEnd);
+    if (amE > amS) h += (amE - amS) / 3600000;
+
+    // Intersect task with PM session
+    const pmS = Math.max(tStart, dayPMStart);
+    const pmE = Math.min(tEnd,   dayEnd);
+    if (pmE > pmS) h += (pmE - pmS) / 3600000;
+
+    return h;
+  }
+
+  // Group days into periods
+  let periods;
+  if (cargaView === 'dia') {
+    periods = sortedDays.map(d => ({ key: d, label: formatDayLabel(d), days: [d] }));
+  } else {
+    // Group into ISO weeks
+    const weekMap = {};
+    sortedDays.forEach(d => {
+      const wk = getISOWeekKey(d);
+      if (!weekMap[wk]) weekMap[wk] = { key: wk, label: getWeekLabel(d), days: [] };
+      weekMap[wk].days.push(d);
+    });
+    periods = Object.values(weekMap).sort((a,b) => a.key.localeCompare(b.key));
+  }
+
+  // Per period, per projetista → total hours
+  const activeProjIds = filterProj === 'todos' ? projIds : [filterProj];
+
+  // data[periodKey][projId] = hours
+  const data = {};
+  periods.forEach(p => { data[p.key] = {}; activeProjIds.forEach(pid => { data[p.key][pid] = 0; }); });
+
+  filteredSeq.forEach(s => {
+    const pid = s.projetista;
+    if (!activeProjIds.includes(pid)) return;
+    periods.forEach(period => {
+      period.days.forEach(day => {
+        const h = hoursOnDay(s, day);
+        if (h > 0) data[period.key][pid] = (data[period.key][pid] || 0) + h;
+      });
+    });
+  });
+
+  // ── KPIs ────────────────────────────────────────────────────
+  const CAP = cargaView === 'dia' ? 9 : 45; // 9h/day, 45h/week
+  let totalLoad = 0, overDays = 0, idleDays = 0;
+  periods.forEach(p => {
+    activeProjIds.forEach(pid => {
+      const h = data[p.key][pid] || 0;
+      totalLoad += h;
+      if (h > CAP) overDays++;
+      else if (h === 0) idleDays++;
+    });
+  });
+  const totalSlots = periods.length * activeProjIds.length;
+  const utilPct = totalSlots > 0 ? Math.round(totalLoad / (totalSlots * CAP) * 100) : 0;
+
+  document.getElementById('carga-kpis').innerHTML = `
+    <div class="summary-card"><div class="val">${totalLoad.toFixed(1)}h</div><div class="lbl">Total Alocado</div></div>
+    <div class="summary-card"><div class="val" style="color:var(--ok)">${utilPct}%</div><div class="lbl">Utilização Média</div></div>
+    <div class="summary-card"><div class="val" style="color:#e67e22">${overDays}</div><div class="lbl">${cargaView==='dia'?'Dias':'Semanas'}-Projetista Sobrecarregados</div></div>
+    <div class="summary-card"><div class="val" style="color:var(--text3)">${idleDays}</div><div class="lbl">${cargaView==='dia'?'Dias':'Semanas'}-Projetista Ociosos</div></div>
+  `;
+
+  // ── Canvas ───────────────────────────────────────────────────
+  const canvas = document.getElementById('carga-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const BAR_GROUP_W = Math.max(28, Math.min(72, Math.floor(680 / periods.length) - 8));
+  const BAR_W = activeProjIds.length > 1
+    ? Math.max(6, Math.floor((BAR_GROUP_W - 4) / activeProjIds.length) - 2)
+    : BAR_GROUP_W;
+  const PADDING_L = 52;
+  const PADDING_R = 20;
+  const PADDING_T = 20;
+  const PADDING_B = 52;
+  const CHART_H = 260;
+
+  const area = document.getElementById('carga-chart-area');
+  const areaW = Math.max(area.clientWidth || 800, periods.length * (BAR_GROUP_W + 8) + PADDING_L + PADDING_R);
+
+  canvas.width  = areaW;
+  canvas.height = CHART_H + PADDING_T + PADDING_B;
+  canvas.style.width  = canvas.width + 'px';
+  canvas.style.height = canvas.height + 'px';
+
+  ctx.fillStyle = '#111418';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Max Y value (cap at least at CAP+2)
+  let maxH = CAP + 1;
+  periods.forEach(p => activeProjIds.forEach(pid => {
+    maxH = Math.max(maxH, (data[p.key][pid] || 0));
+  }));
+  maxH = Math.ceil(maxH) + 1;
+
+  const yScale = CHART_H / maxH;
+
+  // ── Grid lines ───────────────────────────────────────────────
+  const gridLines = [];
+  for (let h = 0; h <= maxH; h += (maxH > 20 ? 5 : cargaView==='semana'?10:3)) gridLines.push(h);
+  gridLines.forEach(h => {
+    const y = PADDING_T + CHART_H - h * yScale;
+    ctx.strokeStyle = h === CAP ? 'rgba(230,126,34,0.7)' : '#1e2832';
+    ctx.lineWidth   = h === CAP ? 1.5 : 0.5;
+    ctx.setLineDash(h === CAP ? [6,4] : []);
+    ctx.beginPath(); ctx.moveTo(PADDING_L, y); ctx.lineTo(canvas.width - PADDING_R, y); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Y axis label
+    ctx.fillStyle = h === CAP ? '#e67e22' : '#5a7080';
+    ctx.font = h === CAP ? 'bold 10px Segoe UI' : '10px Segoe UI';
+    ctx.textAlign = 'right';
+    ctx.fillText(h === CAP ? `${CAP}h ●` : `${h}h`, PADDING_L - 5, y + 3);
+  });
+
+  // Capacity zone shading (above CAP)
+  const capY = PADDING_T + CHART_H - CAP * yScale;
+  ctx.fillStyle = 'rgba(133,79,11,0.07)';
+  ctx.fillRect(PADDING_L, PADDING_T, canvas.width - PADDING_L - PADDING_R, capY - PADDING_T);
+
+  // ── Color palette per projetista ─────────────────────────────
+  const PROJ_COLORS = ['#185FA5','#0F6E56','#993556','#854F0B','#5a3fa0','#1a7a6e'];
+  const PROJ_COLORS_OVER = ['#e74c3c','#e67e22','#c0392b','#d35400','#8e44ad','#16a085'];
+
+  // ── Bars ─────────────────────────────────────────────────────
+  const groupSpacing = 8;
+  const totalGroupW = BAR_GROUP_W;
+  const periodStep = totalGroupW + groupSpacing;
+
+  periods.forEach((period, pi) => {
+    const gx = PADDING_L + pi * periodStep;
+
+    activeProjIds.forEach((pid, ci) => {
+      const h = data[period.key][pid] || 0;
+      if (h === 0) return; // skip zero bars (draw idle indicator separately)
+
+      const barH = Math.round(h * yScale);
+      const barX = gx + ci * (BAR_W + 2);
+      const barY = PADDING_T + CHART_H - barH;
+
+      const isOver = h > CAP;
+      const col = isOver ? PROJ_COLORS_OVER[ci % PROJ_COLORS_OVER.length]
+                         : PROJ_COLORS[ci % PROJ_COLORS.length];
+
+      // Main bar
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(barX, barY, BAR_W, barH, [2,2,0,0]);
+      else ctx.rect(barX, barY, BAR_W, barH);
+      ctx.fill();
+
+      // Overload hatch overlay
+      if (isOver) {
+        const overH = Math.round((h - CAP) * yScale);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(barX, barY, BAR_W, overH);
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = 2;
+        for (let lx = barX - overH; lx < barX + BAR_W + overH; lx += 5) {
+          ctx.beginPath(); ctx.moveTo(lx, barY); ctx.lineTo(lx + overH, barY + overH); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Value label on top of bar (only if bar is tall enough)
+      if (barH > 18) {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = `bold ${Math.min(10, BAR_W > 20 ? 10 : 8)}px Segoe UI`;
+        ctx.textAlign = 'center';
+        ctx.fillText(h.toFixed(1), barX + BAR_W/2, barY - 3);
+      }
+    });
+
+    // Idle markers: tiny dashes for projetistas with 0h that day
+    activeProjIds.forEach((pid, ci) => {
+      const h = data[period.key][pid] || 0;
+      if (h > 0) return;
+      const barX = gx + ci * (BAR_W + 2);
+      ctx.fillStyle = '#2e3a48';
+      ctx.strokeStyle = '#5a7080';
+      ctx.lineWidth = 0.5;
+      ctx.setLineDash([2,2]);
+      ctx.strokeRect(barX, PADDING_T + CHART_H - 4, BAR_W, 4);
+      ctx.setLineDash([]);
+    });
+
+    // X-axis label
+    ctx.fillStyle = '#8fa4bc';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    const lx = gx + totalGroupW / 2;
+    const labelLines = period.label.split('\n');
+    labelLines.forEach((line, li) => {
+      ctx.fillText(line, lx, PADDING_T + CHART_H + 14 + li * 13);
+    });
+  });
+
+  // ── Y axis line ──────────────────────────────────────────────
+  ctx.strokeStyle = '#3a4a5c';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(PADDING_L, PADDING_T);
+  ctx.lineTo(PADDING_L, PADDING_T + CHART_H + 4);
+  ctx.stroke();
+
+  // ── Legend (multi-projetista mode) ───────────────────────────
+  if (activeProjIds.length > 1) {
+    let lx = PADDING_L;
+    const ly = PADDING_T + CHART_H + 40;
+    activeProjIds.forEach((pid, ci) => {
+      const col = PROJ_COLORS[ci % PROJ_COLORS.length];
+      ctx.fillStyle = col;
+      ctx.fillRect(lx, ly, 10, 10);
+      ctx.fillStyle = '#8fa4bc';
+      ctx.font = '10px Segoe UI';
+      ctx.textAlign = 'left';
+      ctx.fillText(projNames[pid] || pid, lx + 14, ly + 9);
+      lx += ctx.measureText(projNames[pid] || pid).width + 28;
+    });
+  }
+}
+
+function formatDayLabel(dayStr) {
+  const d = new Date(dayStr + 'T12:00:00');
+  const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' });
+  const dm = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `${wd}\n${dm}`;
+}
+
+function getISOWeekKey(dayStr) {
+  const d = new Date(dayStr + 'T12:00:00');
+  const tmp = new Date(d);
+  tmp.setHours(0,0,0,0);
+  tmp.setDate(tmp.getDate() + 3 - (tmp.getDay()+6)%7);
+  const week1 = new Date(tmp.getFullYear(), 0, 4);
+  const wn = 1 + Math.round(((tmp - week1)/86400000 - 3 + (week1.getDay()+6)%7) / 7);
+  return `${tmp.getFullYear()}-W${String(wn).padStart(2,'0')}`;
+}
+
+function getWeekLabel(dayStr) {
+  const d = new Date(dayStr + 'T12:00:00');
+  const wn = getISOWeekKey(dayStr).split('-W')[1];
+  return `Sem ${wn}\n${d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'})}`;
+}
+
+// ============================================================
+// PROJETISTAS
+// ============================================================
+function renderProjetistas() {
+  const list = document.getElementById('projetistas-list');
+  const caps = [
+    { key: 'open', label: 'Aberta' },
+    { key: 'review', label: 'Em revisão de desenho' },
+    { key: 'cer', label: 'Em elaboração CER' },
+    { key: 'cerrev', label: 'Em revisão CER' },
+  ];
+
+  list.innerHTML = state.projetistas.map(p => `
+    <div class="projetista-card">
+      <input class="projetista-name" style="background:transparent;border:none;border-bottom:1px solid var(--border2);width:160px;font-weight:700;color:var(--white);font-size:13px"
+        value="${p.nome}" onblur="updateProjNome('${p.id}', this.value)">
+      <div class="cap-grid">
+        ${caps.map(c => `
+          <label class="cap-item">
+            <input type="checkbox" ${p.caps[c.key]?'checked':''} onchange="updateProjCap('${p.id}','${c.key}',this.checked)">
+            ${c.label}
+          </label>
+        `).join('')}
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn small danger" onclick="removeProjetista('${p.id}')">Remover</button>
+    </div>
+  `).join('');
+}
+
+function addProjetista() {
+  const id = 'p' + state.nextProjId++;
+  state.projetistas.push({
+    id, nome: `Projetista ${state.projetistas.length + 1}`,
+    caps: { open: true, review: false, cer: true, cerrev: false }
+  });
+  saveState();
+  renderProjetistas();
+}
+
+function removeProjetista(id) {
+  if (!confirm('Remover este projetista?')) return;
+  state.projetistas = state.projetistas.filter(p => p.id !== id);
+  saveState();
+  renderProjetistas();
+  runSequencing();
+}
+
+function updateProjNome(id, nome) {
+  const p = state.projetistas.find(x => x.id === id);
+  if (p) { p.nome = nome; saveState(); }
+}
+
+function updateProjCap(id, cap, val) {
+  const p = state.projetistas.find(x => x.id === id);
+  if (p) { p.caps[cap] = val; saveState(); runSequencing(); }
+}
+
+// ============================================================
+// TEMPOS TABLE
+// ============================================================
+function renderTempos() {
+  const tbody = document.getElementById('tempos-body');
+  tbody.innerHTML = state.tempos.map((row, i) => `
+    <tr>
+      <td><input type="text" value="${row[0]}" onblur="updateTempo(${i},0,this.value)" style="min-width:180px"></td>
+      <td><input type="text" value="${row[1]}" onblur="updateTempo(${i},1,this.value)" style="min-width:180px"></td>
+      <td><input type="number" value="${row[2]}" step="0.01" onblur="updateTempo(${i},2,this.value)" style="width:100px"></td>
+      <td><input type="number" value="${row[3]}" step="0.01" onblur="updateTempo(${i},3,this.value)" style="width:100px"></td>
+      <td><input type="number" value="${row[4]}" step="0.01" onblur="updateTempo(${i},4,this.value)" style="width:100px"></td>
+      <td><input type="number" value="${row[5]}" step="0.01" onblur="updateTempo(${i},5,this.value)" style="width:100px"></td>
+      <td><button class="btn small danger" onclick="deleteTempo(${i})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function updateTempo(i, col, val) {
+  if (col <= 1) state.tempos[i][col] = val;
+  else state.tempos[i][col] = parseFloat(val) || 0;
+  saveState();
+}
+
+function deleteTempo(i) {
+  state.tempos.splice(i, 1);
+  saveState();
+  renderTempos();
+}
+
+function addTempoRow() {
+  state.tempos.push(['NOVO_GRUPO','NOVO_MODIFICADOR',1,1,1,1]);
+  saveState();
+  renderTempos();
+}
+
+function resetTempos() {
+  if (!confirm('Restaurar a tabela de tempos para o padrão? Isso apagará as alterações.')) return;
+  state.tempos = JSON.parse(JSON.stringify(DEFAULT_TEMPOS));
+  saveState();
+  renderTempos();
+}
+
+// ============================================================
+// FERIADOS
+// ============================================================
+function renderFeriados() {
+  const list = document.getElementById('feriados-list');
+  if (state.feriados.length === 0) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">📅</div><div>Nenhum feriado cadastrado.</div></div>';
+    return;
+  }
+  const sorted = [...state.feriados].sort((a,b) => a[0].localeCompare(b[0]));
+  list.innerHTML = sorted.map((f, i) => `
+    <div class="feriado-item">
+      <span class="feriado-date">${formatDateBR(f[0])}</span>
+      <span class="feriado-desc">${f[1]}</span>
+      <button class="btn small danger" onclick="removeFeriado('${f[0]}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function addFeriado() {
+  const date = document.getElementById('feriado-date-input').value;
+  const desc = document.getElementById('feriado-desc-input').value || 'Feriado';
+  if (!date) return;
+  if (!state.feriados.find(f => f[0] === date)) {
+    state.feriados.push([date, desc]);
+    invalidateFeriados();
+    saveState();
+    renderFeriados();
+  }
+  document.getElementById('feriado-date-input').value = '';
+  document.getElementById('feriado-desc-input').value = '';
+}
+
+function removeFeriado(date) {
+  state.feriados = state.feriados.filter(f => f[0] !== date);
+  invalidateFeriados();
+  saveState();
+  renderFeriados();
+}
+
+function loadFeriadosBR() {
+  const all = [...FERIADOS_BR_2025, ...FERIADOS_BR_2026];
+  all.forEach(f => {
+    if (!state.feriados.find(x => x[0] === f[0])) state.feriados.push([...f]);
+  });
+  invalidateFeriados();
+  saveState();
+  renderFeriados();
+  notify('Feriados nacionais carregados');
+}
+
+// ============================================================
+// GANTT WINDOW
+// ============================================================
+function openGanttWindow() {
+  const win = window.open('', '_blank', 'width=1400,height=700');
+  if (!win) { alert('Permita pop-ups para abrir o Gantt em nova janela.'); return; }
+  broadcastState();
+
+  const seq = state.sequenciamento.filter(s => !s.waiting && s.inicio);
+  const projIds = [...new Set(seq.map(s => s.projetista))];
+  const projNames = {};
+  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
+
+  win.document.write(`<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<title>Cofelma APS — Gantt</title>
+<style>
+body{margin:0;background:#111418;color:#dce4ee;font-family:'Segoe UI',sans-serif;overflow:hidden}
+#header{background:#1a1f26;border-bottom:2px solid #185FA5;padding:0 20px;height:44px;display:flex;align-items:center;gap:16px}
+.logo{font-size:14px;font-weight:700;color:#f0f4f8;letter-spacing:.08em;text-transform:uppercase}
+.logo span{color:#1a75c4}
+.sub{color:#5a7080;font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-left:1px solid #3a4a5c;padding-left:16px}
+#wrap{height:calc(100vh - 44px - 50px);overflow:auto}
+canvas{display:block}
+#cards{background:#222832;border-top:1px solid #2e3a48;height:50px;display:flex}
+.card{flex:1;border-right:1px solid #2e3a48;padding:6px 16px}
+.card .v{color:#1a75c4;font-size:18px;font-weight:700}
+.card .l{color:#5a7080;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+#tt{background:#1a1f26;border:1px solid #185FA5;border-radius:4px;color:#dce4ee;display:none;font-size:12px;line-height:1.7;max-width:300px;padding:10px 14px;pointer-events:none;position:fixed;z-index:999}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#111418}::-webkit-scrollbar-thumb{background:#3a4a5c;border-radius:4px}
+</style></head><body>
+<div id="header"><div class="logo">COFELMA <span>APS</span></div><div class="sub">Gantt — Visualização de Sequenciamento</div></div>
+<div id="wrap"><canvas id="gc"></canvas></div>
+<div id="cards">
+  <div class="card"><div class="v" id="s1">—</div><div class="l">Pedidos</div></div>
+  <div class="card"><div class="v" id="s2">—</div><div class="l">Total Horas</div></div>
+  <div class="card"><div class="v" id="s3">—</div><div class="l">Projetistas Ativos</div></div>
+  <div class="card"><div class="v" id="s4">—</div><div class="l">Conclusão Estimada</div></div>
+</div>
+<div id="tt"></div>
+<script>
+${addWorkMinutes.toString()}
+${addWorkMinutesInDay.toString()}
+${snapToWork.toString()}
+${isWorkDay.toString()}
+${nextWorkDay.toString()}
+const WORK_START_AM=${WORK_START_AM},WORK_END_AM=${WORK_END_AM},WORK_START_PM=${WORK_START_PM},WORK_END_PM=${WORK_END_PM},WORK_MINUTES_AM=${WORK_MINUTES_AM},WORK_MINUTES_PM=${WORK_MINUTES_PM},WORK_MINUTES_DAY=${WORK_MINUTES_DAY};
+let _feriadoSet = null;
+let _feriados = ${JSON.stringify(state.feriados)};
+function getFeriadoSet(){if(!_feriadoSet){_feriadoSet=new Set(_feriados.map(f=>f[0]));}return _feriadoSet;}
+function invalidateFeriados(){_feriadoSet=null;}
+
+const state = ${JSON.stringify(state)};
+// Rehydrate dates in sequenciamento
+state.sequenciamento.forEach(s=>{if(s.inicio)s.inicio=new Date(s.inicio);if(s.fim)s.fim=new Date(s.fim);});
+
+const LABEL_W=160,ROW_H=38,HEADER_H=36,MIN_PX=3;
+let hoverData=[];
+
+function drawGantt(){
+  const canvas=document.getElementById('gc');
+  const ctx=canvas.getContext('2d');
+  const seq=state.sequenciamento.filter(s=>!s.waiting&&s.inicio);
+  if(!seq.length)return;
+  const projIds=[...new Set(seq.map(s=>s.projetista))];
+  const projNames={};
+  state.projetistas.forEach(p=>{projNames[p.id]=p.nome;});
+  const allStarts=seq.map(s=>s.inicio.getTime());
+  const allEnds=seq.map(s=>s.fim.getTime());
+  const tMin=Math.min(...allStarts),tMax=Math.max(...allEnds);
+  const days=[];
+  let d=new Date(tMin);d.setHours(0,0,0,0);
+  const endDay=new Date(tMax);endDay.setHours(23,59,59,999);
+  while(d<=endDay){if(isWorkDay(d))days.push(new Date(d));d.setDate(d.getDate()+1);}
+
+  function calcWorkMin(ms){
+    const dt=new Date(ms);let total=0;
+    days.forEach(day=>{
+      const ds=new Date(day);ds.setHours(7,30,0,0);
+      const ae=new Date(day);ae.setHours(12,30,0,0);
+      const ps=new Date(day);ps.setHours(13,30,0,0);
+      const pe=new Date(day);pe.setHours(17,30,0,0);
+      if(dt<=ds)return;
+      if(dt>=pe){total+=WORK_MINUTES_DAY;return;}
+      if(dt>=ps)total+=WORK_MINUTES_AM+Math.min((dt-ps)/60000,WORK_MINUTES_PM);
+      else if(dt>=ae)total+=WORK_MINUTES_AM;
+      else total+=Math.min((dt-ds)/60000,WORK_MINUTES_AM);
+    });
+    return total;
+  }
+  const xOffset=Math.max(0,calcWorkMin(tMin)-15);
+  function workMsToX(ms){return LABEL_W+(calcWorkMin(ms)-xOffset)*MIN_PX;}
+
+  const totalWorkMin=days.length*WORK_MINUTES_DAY-xOffset;
+  const totalW=LABEL_W+totalWorkMin*MIN_PX+40;
+  const totalH=HEADER_H+projIds.length*ROW_H+2;
+  const wrap=document.getElementById('wrap');
+  canvas.width=Math.max(totalW,wrap.clientWidth||1200);
+  canvas.height=totalH;
+  canvas.style.width=canvas.width+'px';
+  canvas.style.height=canvas.height+'px';
+
+  ctx.fillStyle='#111418';ctx.fillRect(0,0,canvas.width,canvas.height);
+  let xCur=LABEL_W-xOffset*MIN_PX;
+  days.forEach((day,di)=>{
+    const x0=xCur,wDay=WORK_MINUTES_DAY*MIN_PX;
+    ctx.fillStyle=di%2===0?'#111418':'#13171c';ctx.fillRect(x0,0,wDay,totalH);
+    ctx.fillStyle='#222832';ctx.fillRect(x0,0,wDay,HEADER_H);
+    ctx.strokeStyle='#2e3a48';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,totalH);ctx.stroke();
+    ctx.fillStyle='#8fa4bc';ctx.font='bold 11px Segoe UI';ctx.textAlign='center';
+    const lbl=day.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+    ctx.fillText(lbl,x0+wDay/2,14);
+    [{h:7,m:30},{h:10,m:0},{h:12,m:30},{h:13,m:30},{h:15,m:30},{h:17,m:30}].forEach(hm=>{
+      const dt2=new Date(day);dt2.setHours(hm.h,hm.m,0,0);
+      const x=workMsToX(dt2.getTime());
+      ctx.strokeStyle='#2e3a48';ctx.lineWidth=0.5;ctx.setLineDash([3,3]);
+      ctx.beginPath();ctx.moveTo(x,HEADER_H);ctx.lineTo(x,totalH);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#5a7080';ctx.font='9px Segoe UI';ctx.textAlign='center';
+      ctx.fillText(hm.h.toString().padStart(2,'0')+':'+hm.m.toString().padStart(2,'0'),x,HEADER_H-4);
+    });
+    xCur+=wDay;
+  });
+
+  hoverData=[];
+  projIds.forEach((pid,ri)=>{
+    const y0=HEADER_H+ri*ROW_H;
+    ctx.fillStyle=ri%2===0?'rgba(0,0,0,0)':'rgba(255,255,255,0.02)';
+    ctx.fillRect(LABEL_W,y0,canvas.width-LABEL_W,ROW_H);
+    ctx.strokeStyle='#2e3a48';ctx.lineWidth=1;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(0,y0+ROW_H);ctx.lineTo(canvas.width,y0+ROW_H);ctx.stroke();
+    ctx.fillStyle='#1a1f26';ctx.fillRect(0,y0,LABEL_W,ROW_H);
+    ctx.strokeStyle='#3a4a5c';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(LABEL_W,y0);ctx.lineTo(LABEL_W,y0+ROW_H);ctx.stroke();
+    ctx.fillStyle='#dce4ee';ctx.font='bold 11px Segoe UI';ctx.textAlign='left';
+    ctx.fillText(projNames[pid]||pid,12,y0+ROW_H/2+4);
+    const rowSeq=seq.filter(s=>s.projetista===pid);
+    rowSeq.forEach(s=>{
+      const x1=workMsToX(s.inicio.getTime()),x2=workMsToX(s.fim.getTime());
+      const bw=Math.max(x2-x1,4),by=y0+5,bh=ROW_H-10;
+      const cm={open:'#185FA5',review:'#0F6E56',cer:'#854F0B',cerrev:'#993556'};
+      ctx.fillStyle=cm[s.capKey]||'#888780';
+      ctx.beginPath();ctx.roundRect(x1,by,bw,bh,3);ctx.fill();
+      if(s.item&&s.item.prioridade){ctx.strokeStyle='#f1c40f';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x1,by,bw,bh,3);ctx.stroke();}
+      if(bw>40){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.font='9px Segoe UI';ctx.textAlign='left';
+        ctx.fillText(s.item?.codigo||s.item?.pedido||'#'+s.itemId,x1+4,by+bh/2+3);}
+      hoverData.push({x1,x2,y1:by,y2:by+bh,data:s});
+    });
+  });
+
+  const nowX=workMsToX(Date.now());
+  if(nowX>LABEL_W&&nowX<canvas.width){
+    ctx.strokeStyle='#e74c3c';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(nowX,HEADER_H);ctx.lineTo(nowX,totalH);ctx.stroke();ctx.setLineDash([]);
+  }
+
+  // Summary
+  const allSeq=state.sequenciamento.filter(s=>!s.waiting&&s.fim);
+  document.getElementById('s1').textContent=state.pedidos.length;
+  document.getElementById('s2').textContent=allSeq.reduce((a,s)=>a+s.duracaoH,0).toFixed(1)+'h';
+  document.getElementById('s3').textContent=new Set(allSeq.map(s=>s.projetista)).size;
+  const lastEnd=allSeq.length?new Date(Math.max(...allSeq.map(s=>new Date(s.fim).getTime()))):null;
+  document.getElementById('s4').textContent=lastEnd?lastEnd.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+}
+
+document.addEventListener('mousemove',e=>{
+  const canvas=document.getElementById('gc');if(!canvas)return;
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+  const tt=document.getElementById('tt');
+  let found=null;
+  for(const bar of hoverData){if(mx>=bar.x1&&mx<=bar.x2&&my>=bar.y1&&my<=bar.y2){found=bar;break;}}
+  if(found){
+    const s=found.data;
+    const fmt=dt=>new Date(dt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    tt.innerHTML='<strong>'+(s.item?.codigo||s.item?.pedido||'#'+s.itemId)+'</strong><br>'+(s.item?.cliente||'')+'<br>Atividade: '+s.label+'<br>Projetista: '+(s.projetistaNome||s.projetista)+'<br>Início: '+fmt(s.inicio)+'<br>Fim: '+fmt(s.fim)+'<br>Duração: '+s.duracaoH.toFixed(2)+'h'+(s.item?.prioridade?'<br><span style="color:#f1c40f">★ Prioritário</span>':'');
+    tt.style.display='block';tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-10)+'px';
+  }else{tt.style.display='none';}
+});
+
+try{
+  const bc=new BroadcastChannel('cofelma_aps');
+  bc.onmessage=msg=>{if(msg.data&&msg.data.type==='state'){const ns=msg.data.data;state.sequenciamento=ns.sequenciamento;state.sequenciamento.forEach(s=>{if(s.inicio)s.inicio=new Date(s.inicio);if(s.fim)s.fim=new Date(s.fim);});state.pedidos=ns.pedidos;_feriados=ns.feriados;invalidateFeriados();drawGantt();}};
+}catch(e){}
+
+window.onload=drawGantt;
+window.onresize=drawGantt;
+<\/script></body></html>`);
+  win.document.close();
+}
+
+// ============================================================
+// EXPORT EXCEL
+// ============================================================
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { alert('Biblioteca XLSX não carregada.'); return; }
+
+  const wb = XLSX.utils.book_new();
+
+  // Sheet 1: Sequenciamento
+  const seqRows = [['Item/Pedido','Código','Grupo PDM','Modificador','Data Requisição','Atividade','Projetista','Início','Fim','Duração (h)']];
+  state.sequenciamento.forEach(s => {
+    if (s.waiting) return;
+    seqRows.push([
+      s.item?.pedido || '', s.item?.codigo || '',
+      s.item?.grupo || '', s.item?.modificador || '',
+      s.item?.dataReq || '',
+      s.label,
+      s.projetistaNome || '',
+      s.inicio ? formatDTFull(s.inicio) : '',
+      s.fim ? formatDTFull(s.fim) : '',
+      s.duracaoH,
+    ]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(seqRows), 'Sequenciamento');
+
+  // Sheet 2: Projetistas
+  const projRows = [['Nome','Aberta','Em revisão desenho','Em elaboração CER','Em revisão CER']];
+  state.projetistas.forEach(p => projRows.push([p.nome, p.caps.open?'Sim':'Não', p.caps.review?'Sim':'Não', p.caps.cer?'Sim':'Não', p.caps.cerrev?'Sim':'Não']));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(projRows), 'Projetistas');
+
+  // Sheet 3: Tempos
+  const tempRows = [['Grupo PDM','Modificador','T. Desenvolvimento','T. Revisão Desenho','T. Elaboração CER','T. Revisão CER']];
+  state.tempos.forEach(t => tempRows.push([...t]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tempRows), 'Tempos');
+
+  // Sheet 4: Feriados
+  const ferRows = [['Data','Descrição']];
+  state.feriados.forEach(f => ferRows.push([...f]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ferRows), 'Feriados');
+
+  XLSX.writeFile(wb, 'Cofelma_APS_Sequenciamento.xlsx');
+  notify('Arquivo Excel exportado com sucesso');
+}
+
+// ============================================================
+// LISTA DIÁRIA POR PROJETISTA
+// ============================================================
+function exportAtividadesDiarias() {
+  if (typeof XLSX === 'undefined') { alert('Biblioteca XLSX não carregada.'); return; }
+
+  const seq = state.sequenciamento.filter(s => !s.waiting && s.inicio && s.fim);
+  if (!seq.length) { notify('Nenhum sequenciamento disponível. Calcule primeiro.'); return; }
+
+  const projNames = {};
+  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
+
+  // Collect all unique work days across all tasks
+  const allDaySet = new Set();
+  seq.forEach(s => {
+    let d = new Date(s.inicio); d.setHours(0,0,0,0);
+    const end = new Date(s.fim); end.setHours(23,59,59,999);
+    while (d <= end) {
+      if (isWorkDay(d)) allDaySet.add(d.toISOString().slice(0,10));
+      d.setDate(d.getDate() + 1);
+    }
+  });
+  const allDays = [...allDaySet].sort();
+
+  // Helper: how many work-hours a task overlaps with a specific calendar day
+  function hoursOnDay(s, dayStr) {
+    const amS = new Date(dayStr + 'T07:30:00');
+    const amE = new Date(dayStr + 'T12:30:00');
+    const pmS = new Date(dayStr + 'T13:30:00');
+    const pmE = new Date(dayStr + 'T17:30:00');
+    const tS = new Date(s.inicio), tE = new Date(s.fim);
+    let h = 0;
+    const oAmS = tS > amS ? tS : amS, oAmE = tE < amE ? tE : amE;
+    if (oAmE > oAmS) h += (oAmE - oAmS) / 3600000;
+    const oPmS = tS > pmS ? tS : pmS, oPmE = tE < pmE ? tE : pmE;
+    if (oPmE > oPmS) h += (oPmE - oPmS) / 3600000;
+    return h;
+  }
+
+  // Situation label
+  function getSit(item) {
+    if (!item) return '';
+    const sit = getSituacao(item);
+    return { ok:'No prazo', late:'Atrasado', risk:'Em risco', none:'' }[sit] || '';
+  }
+
+  const wb = XLSX.utils.book_new();
+
+  // ── 1. One sheet per projetista ─────────────────────────────
+  const projIds = [...new Set(seq.map(s => s.projetista))].filter(Boolean);
+
+  projIds.forEach(pid => {
+    const nome = projNames[pid] || pid;
+    const projSeq = seq.filter(s => s.projetista === pid);
+
+    // Header
+    const rows = [];
+    rows.push([`Lista de Atividades — ${nome}`]);
+    rows.push([`Gerado em: ${new Date().toLocaleString('pt-BR')}`]);
+    rows.push([]); // blank
+
+    rows.push([
+      'Data', 'Dia da Semana',
+      'Cód. Cofelma', 'Pedido', 'Cliente', 'Tipo',
+      'Atividade', 'Início', 'Fim', 'Horas no Dia',
+      'Prev. Entrega', 'Situação', 'Descrição'
+    ]);
+
+    allDays.forEach(dayStr => {
+      // Tasks that have any overlap with this day for this projetista
+      const dayTasks = projSeq.filter(s => hoursOnDay(s, dayStr) > 0);
+      if (!dayTasks.length) return;
+
+      const dayDate = new Date(dayStr + 'T12:00:00');
+      const dayLabel = dayDate.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' });
+      const weekday  = dayDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+
+      dayTasks.forEach((s, ti) => {
+        const h = hoursOnDay(s, dayStr);
+        // Clamp displayed start/end to the day's work sessions
+        const amS = new Date(dayStr + 'T07:30:00');
+        const pmE = new Date(dayStr + 'T17:30:00');
+        const dispStart = new Date(s.inicio) < amS ? amS : new Date(s.inicio);
+        const dispEnd   = new Date(s.fim) > pmE ? pmE : new Date(s.fim);
+
+        rows.push([
+          ti === 0 ? dayLabel : '',        // date only on first task of the day
+          ti === 0 ? weekday : '',
+          s.item?.codigo || '',
+          s.item?.pedido || '',
+          s.item?.cliente || '',
+          s.item?.tipo || '',
+          s.label,
+          dispStart.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }),
+          dispEnd.toLocaleTimeString('pt-BR',   { hour:'2-digit', minute:'2-digit' }),
+          parseFloat(h.toFixed(2)),
+          s.item?.prevEntrega ? new Date(s.item.prevEntrega + 'T00:00:00').toLocaleDateString('pt-BR') : '',
+          getSit(s.item),
+          s.item?.descricao || '',
+        ]);
+      });
+
+      // Day subtotal
+      const totalDay = dayTasks.reduce((a, s) => a + hoursOnDay(s, dayStr), 0);
+      rows.push(['', '', '', '', '', '', '', '', 'Total dia:', parseFloat(totalDay.toFixed(2)), '', '', '']);
+      rows.push([]); // blank between days
+    });
+
+    // Grand total
+    const grandTotal = projSeq.reduce((a, s) => a + s.duracaoH, 0);
+    rows.push(['', '', '', '', '', '', '', '', 'TOTAL GERAL:', parseFloat(grandTotal.toFixed(2)), '', '', '']);
+
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols'] = [14, 16, 18, 10, 32, 16, 24, 8, 8, 10, 14, 12, 40].map(w => ({ wch: w }));
+
+    // Sanitize sheet name (Excel: max 31 chars, no special chars)
+    const sheetName = nome.replace(/[\\\/\?\*\[\]:]/g,'').slice(0, 31);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+
+  // ── 2. Consolidated sheet: all projetistas by day ────────────
+  const consolidRows = [];
+  consolidRows.push(['Lista Diária Consolidada — Todos os Projetistas']);
+  consolidRows.push([`Gerado em: ${new Date().toLocaleString('pt-BR')}`]);
+  consolidRows.push([]);
+  consolidRows.push([
+    'Data', 'Dia da Semana', 'Projetista',
+    'Cód. Cofelma', 'Pedido', 'Cliente', 'Tipo',
+    'Atividade', 'Início', 'Fim', 'Horas no Dia',
+    'Prev. Entrega', 'Situação', 'Descrição'
+  ]);
+
+  allDays.forEach(dayStr => {
+    const dayDate  = new Date(dayStr + 'T12:00:00');
+    const dayLabel = dayDate.toLocaleDateString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric' });
+    const weekday  = dayDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+
+    let firstRowOfDay = true;
+    projIds.forEach(pid => {
+      const nome = projNames[pid] || pid;
+      const dayTasks = seq.filter(s => s.projetista === pid && hoursOnDay(s, dayStr) > 0);
+      if (!dayTasks.length) return;
+
+      dayTasks.forEach((s, ti) => {
+        const h = hoursOnDay(s, dayStr);
+        const amS = new Date(dayStr + 'T07:30:00');
+        const pmE = new Date(dayStr + 'T17:30:00');
+        const dispStart = new Date(s.inicio) < amS ? amS : new Date(s.inicio);
+        const dispEnd   = new Date(s.fim) > pmE ? pmE : new Date(s.fim);
+
+        consolidRows.push([
+          firstRowOfDay && ti === 0 ? dayLabel : '',
+          firstRowOfDay && ti === 0 ? weekday  : '',
+          ti === 0 ? nome : '',
+          s.item?.codigo || '',
+          s.item?.pedido || '',
+          s.item?.cliente || '',
+          s.item?.tipo || '',
+          s.label,
+          dispStart.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' }),
+          dispEnd.toLocaleTimeString('pt-BR',   { hour:'2-digit', minute:'2-digit' }),
+          parseFloat(h.toFixed(2)),
+          s.item?.prevEntrega ? new Date(s.item.prevEntrega + 'T00:00:00').toLocaleDateString('pt-BR') : '',
+          getSit(s.item),
+          s.item?.descricao || '',
+        ]);
+        firstRowOfDay = false;
+      });
+    });
+    consolidRows.push([]);
+  });
+
+  const wsAll = XLSX.utils.aoa_to_sheet(consolidRows);
+  wsAll['!cols'] = [14,16,18,18,10,32,16,24,8,8,10,14,12,40].map(w => ({ wch: w }));
+  XLSX.utils.book_append_sheet(wb, wsAll, 'Consolidado');
+
+  const ts = new Date().toLocaleDateString('pt-BR').replace(/\//g,'-');
+  XLSX.writeFile(wb, `Cofelma_AtividadesDiarias_${ts}.xlsx`);
+  notify('Lista diária exportada com sucesso');
+}
+
+// ============================================================
+// FORMATTERS
+// ============================================================
+function formatDate(s) {
+  if (!s) return '—';
+  try { return new Date(s + 'T00:00:00').toLocaleDateString('pt-BR'); } catch(e) { return s; }
+}
+function formatDateBR(s) {
+  if (!s) return '—';
+  try { return new Date(s + 'T00:00:00').toLocaleDateString('pt-BR'); } catch(e) { return s; }
+}
+function formatDT(s) {
+  if (!s) return '—';
+  try { return new Date(s).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e) { return s; }
+}
+function formatDTFull(dt) {
+  if (!dt) return '—';
+  return new Date(dt).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
+}
+
+// ============================================================
+// NOTIFICATION
+// ============================================================
+let notifTimer = null;
+function notify(msg) {
+  const el = document.getElementById('notification');
+  el.textContent = msg;
+  el.style.display = 'block';
+  if (notifTimer) clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+// ============================================================
+// WINDOW RESIZE
+// ============================================================
+window.addEventListener('resize', () => {
+  if (document.getElementById('tab-gantt').classList.contains('active')) renderGantt();
+});
+
+// ============================================================
+// INIT
+// ============================================================
+loadState();
+populateGrupos && populateGrupos();
+renderPedidosTable();
+renderProjetistas();
+renderTempos();
+renderFeriados();
+runSequencing();
+
+// BroadcastChannel listener (receive updates from other tabs)
+try {
+  const bc = new BroadcastChannel('cofelma_aps');
+  bc.onmessage = (msg) => {
+    // no-op in main window
+  };
+} catch(e) {}
+</script>
+
+<!-- ===== MODAL TEMPOS PASTE ===== -->
+<div id="tempos-paste-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center">
+  <div style="background:var(--surface);border:1px solid var(--border2);border-radius:6px;max-height:90vh;overflow-y:auto;padding:24px;width:820px;max-width:95vw">
+    <h2 style="color:var(--white);font-size:15px;font-weight:700;letter-spacing:.05em;margin-bottom:6px;text-transform:uppercase">Colar Tabela de Tempos</h2>
+    <p style="color:var(--text3);font-size:11px;margin-bottom:14px;line-height:1.6">
+      Copie as linhas da planilha (com ou sem cabeçalho) e cole abaixo.<br>
+      Colunas esperadas: <span style="color:var(--accent2);font-family:monospace">Grupo PDM · Modificador · T.Desenvolvimento · T.Revisão Desenho · T.Elaboração CER · T.Revisão CER</span>
+    </p>
+    <textarea id="tempos-paste-zone"
+      style="background:var(--surface3);border:2px dashed var(--border2);border-radius:4px;color:var(--text);font-family:Consolas,monospace;font-size:12px;min-height:90px;padding:10px 12px;resize:vertical;width:100%;transition:border-color .2s;display:block;margin-bottom:12px"
+      placeholder="Cole aqui os dados copiados do Excel (Ctrl+V)..."
+      rows="5"
+      oninput="parseTemposPaste(this.value)"
+      onpaste="setTimeout(()=>parseTemposPaste(document.getElementById('tempos-paste-zone').value),10)"></textarea>
+
+    <div id="tempos-paste-preview" style="display:none">
+      <div id="tempos-paste-summary" style="display:flex;align-items:center;gap:16px;font-size:11px;color:var(--text2);margin-bottom:8px"></div>
+      <div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:4px">
+        <table style="width:100%;border-collapse:collapse;font-size:11px">
+          <thead>
+            <tr id="tempos-paste-thead">
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:left;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">Grupo PDM</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:left;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">Modificador</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:right;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">T. Dev (h)</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:right;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">T. Rev. Desenho (h)</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:right;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">T. Elab. CER (h)</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:right;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">T. Rev. CER (h)</th>
+              <th style="background:var(--surface2);border-bottom:1px solid var(--border2);color:var(--text3);font-size:10px;font-weight:700;letter-spacing:.06em;padding:6px 10px;text-align:center;text-transform:uppercase;white-space:nowrap;position:sticky;top:0">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="tempos-paste-body"></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;color:var(--text3);font-size:11px;line-height:1.6">
+        <span style="color:var(--ok);font-weight:700">Verde</span> = nova linha &nbsp;·&nbsp;
+        <span style="color:var(--warn);font-weight:700">Âmbar</span> = substituirá linha existente &nbsp;·&nbsp;
+        <span style="color:var(--danger);font-weight:700">Vermelho</span> = erro (será ignorada)
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px">
+      <button class="btn" onclick="closeTemposPaste()">Cancelar</button>
+      <button class="btn primary" id="tempos-paste-confirm-btn" onclick="confirmTemposPaste()">Importar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// TEMPOS PASTE
+// ============================================================
+let _parsedTempoRows = [];
+
+function openTemposPaste() {
+  document.getElementById('tempos-paste-zone').value = '';
+  document.getElementById('tempos-paste-preview').style.display = 'none';
+  document.getElementById('tempos-paste-body').innerHTML = '';
+  document.getElementById('tempos-paste-summary').innerHTML = '';
+  _parsedTempoRows = [];
+  const overlay = document.getElementById('tempos-paste-overlay');
+  overlay.style.display = 'flex';
+  setTimeout(() => document.getElementById('tempos-paste-zone').focus(), 80);
+}
+
+function closeTemposPaste() {
+  document.getElementById('tempos-paste-overlay').style.display = 'none';
+}
+
+// Parse a numeric cell that may use comma as decimal separator
+function parseNum(s) {
+  if (!s && s !== 0) return null;
+  const n = parseFloat(String(s).replace(',', '.').trim());
+  return isNaN(n) ? null : n;
+}
+
+// Detect if a row looks like a header (non-numeric in cols 2-5)
+function isHeaderRow(cols) {
+  if (cols.length < 4) return false;
+  const numeric = [cols[2], cols[3], cols[4], cols[5]].filter(c => c !== undefined);
+  return numeric.every(c => isNaN(parseFloat(String(c).replace(',','.'))));
+}
+
+function parseTemposPaste(raw) {
+  _parsedTempoRows = [];
+  const preview = document.getElementById('tempos-paste-preview');
+  const pz = document.getElementById('tempos-paste-zone');
+
+  if (!raw || !raw.trim()) {
+    preview.style.display = 'none';
+    pz.style.borderColor = 'var(--border2)';
+    pz.style.borderStyle = 'dashed';
+    return;
+  }
+
+  const lines = raw.split('\n').map(l => l.replace(/\r$/, '')).filter(l => l.trim());
+  if (!lines.length) { preview.style.display = 'none'; return; }
+
+  const rows = lines.map(l => l.split('\t'));
+
+  // Skip header row if present
+  const dataRows = isHeaderRow(rows[0]) ? rows.slice(1) : rows;
+
+  dataRows.forEach(cols => {
+    const grupo = (cols[0] || '').trim();
+    const mod   = (cols[1] || '').trim();
+    const tDev  = parseNum(cols[2]);
+    const tRev  = parseNum(cols[3]);
+    const tCer  = parseNum(cols[4]);
+    const tCerR = parseNum(cols[5]);
+
+    const errors = [];
+    if (!grupo)       errors.push('Grupo PDM vazio');
+    if (!mod)         errors.push('Modificador vazio');
+    if (tDev === null)  errors.push('T.Dev inválido');
+    if (tRev === null)  errors.push('T.Rev inválido');
+    if (tCer === null)  errors.push('T.CER inválido');
+    if (tCerR === null) errors.push('T.RevCER inválido');
+
+    const exists = errors.length === 0 &&
+      state.tempos.some(t => t[0] === grupo && t[1] === mod);
+
+    _parsedTempoRows.push({
+      grupo, mod, tDev, tRev, tCer, tCerR,
+      errors,
+      rowType: errors.length > 0 ? 'error' : (exists ? 'update' : 'new'),
+    });
+  });
+
+  // Render preview
+  const newCount    = _parsedTempoRows.filter(r => r.rowType === 'new').length;
+  const updateCount = _parsedTempoRows.filter(r => r.rowType === 'update').length;
+  const errCount    = _parsedTempoRows.filter(r => r.rowType === 'error').length;
+
+  document.getElementById('tempos-paste-summary').innerHTML = `
+    <span>Total: <strong style="color:var(--white)">${_parsedTempoRows.length}</strong> linha(s)</span>
+    <span style="color:var(--ok);font-weight:700">＋ ${newCount} nova(s)</span>
+    <span style="color:var(--warn);font-weight:700">↻ ${updateCount} atualização(ões)</span>
+    ${errCount ? `<span style="color:var(--danger);font-weight:700">✕ ${errCount} erro(s) (ignorada(s))</span>` : ''}
+  `;
+
+  const fmtNum = n => n !== null ? String(n).replace('.', ',') : '—';
+  const tdStyle = align => `style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:${align}"`;
+
+  document.getElementById('tempos-paste-body').innerHTML = _parsedTempoRows.map(r => {
+    const rowColor = r.rowType === 'new' ? 'rgba(39,174,96,0.08)' :
+                     r.rowType === 'update' ? 'rgba(133,79,11,0.15)' :
+                     'rgba(192,57,43,0.1)';
+    const badgeColor = r.rowType === 'new' ? '#27ae60' :
+                       r.rowType === 'update' ? '#e67e22' : '#e74c3c';
+    const badgeLabel = r.rowType === 'new' ? 'Nova' :
+                       r.rowType === 'update' ? 'Substituir' : 'Erro';
+    const tip = r.errors.join('; ');
+    return `<tr style="background:${rowColor}" title="${tip}">
+      <td ${tdStyle('left')} style="border-bottom:1px solid var(--border);padding:5px 10px;color:${r.grupo?'var(--accent2)':'var(--danger)'}">${r.grupo || '⚠ vazio'}</td>
+      <td ${tdStyle('left')}>${r.mod || '—'}</td>
+      <td ${tdStyle('right')} style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:right;font-family:monospace">${fmtNum(r.tDev)}</td>
+      <td ${tdStyle('right')} style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:right;font-family:monospace">${fmtNum(r.tRev)}</td>
+      <td ${tdStyle('right')} style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:right;font-family:monospace">${fmtNum(r.tCer)}</td>
+      <td ${tdStyle('right')} style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:right;font-family:monospace">${fmtNum(r.tCerR)}</td>
+      <td style="border-bottom:1px solid var(--border);padding:5px 10px;text-align:center">
+        <span style="background:${badgeColor}33;color:${badgeColor};border-radius:3px;font-size:10px;font-weight:700;padding:2px 7px;letter-spacing:.05em;text-transform:uppercase">${badgeLabel}</span>
+        ${tip ? `<span style="color:var(--danger);font-size:10px;display:block;margin-top:2px">${tip}</span>` : ''}
+      </td>
+    </tr>`;
+  }).join('');
+
+  preview.style.display = 'block';
+
+  const importable = newCount + updateCount;
+  pz.style.borderColor = importable > 0 ? 'var(--ok)' : 'var(--danger)';
+  pz.style.borderStyle = 'solid';
+
+  const btn = document.getElementById('tempos-paste-confirm-btn');
+  btn.textContent = importable > 0
+    ? `Importar (${newCount > 0 ? `+${newCount} nova${newCount>1?'s':''}` : ''}${newCount>0&&updateCount>0?' · ':''}${updateCount > 0 ? `↻ ${updateCount} atualiz.` : ''})`
+    : 'Importar';
+}
+
+function confirmTemposPaste() {
+  const toImport = _parsedTempoRows.filter(r => r.rowType !== 'error');
+  if (toImport.length === 0) {
+    alert('Nenhuma linha válida para importar. Verifique os dados e tente novamente.');
+    return;
+  }
+
+  toImport.forEach(r => {
+    const existing = state.tempos.findIndex(t => t[0] === r.grupo && t[1] === r.mod);
+    const row = [r.grupo, r.mod, r.tDev, r.tRev, r.tCer, r.tCerR];
+    if (existing >= 0) {
+      state.tempos[existing] = row;   // update
+    } else {
+      state.tempos.push(row);         // insert
+    }
+  });
+
+  // Sort tempos by grupo + mod for readability
+  state.tempos.sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+
+  saveState();
+  renderTempos();
+  closeTemposPaste();
+
+  const newCount    = toImport.filter(r => r.rowType === 'new').length;
+  const updateCount = toImport.filter(r => r.rowType === 'update').length;
+  notify(`Tempos importados: ${newCount} nova(s) linha(s), ${updateCount} atualização(ões)`);
+}
+</script>
+</body>
+</html>
