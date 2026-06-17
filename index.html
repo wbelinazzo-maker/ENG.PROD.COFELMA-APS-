@@ -817,11 +817,11 @@ input[type="date"] { color-scheme: dark; }
           <select id="f-status">
             <option value="1">Aguardando análise</option>
             <option value="2" selected>Aberta</option>
-            <option value="3">Aguardando revisão de desenho</option>
-            <option value="4">Em revisão de desenho</option>
-            <option value="5">Aguardando elaboração de CER</option>
+            <option value="3">Aguardando Revisão</option>
+            <option value="4">Em revisão de DESENHO</option>
+            <option value="5">Aguardando elaboração CER</option>
             <option value="6">Em elaboração CER</option>
-            <option value="7">Aguardando revisão de CER</option>
+            <option value="7">Aguardando revisão CER</option>
             <option value="8">Em revisão CER</option>
           </select>
         </div>
@@ -967,8 +967,8 @@ const DEFAULT_TEMPOS = [
   ['VEN_TR_LAM','USINAGEM / PINTURA',2.80,6.19,2.94,1.07],
   ['VEN_TR_LAM_IND 1045','INSPEÇÃO',4.78,1.60,0.39,0.34],
   ['VEN_TR_LAM_IND 1045','SEM USI/PINTURA',4.78,1.60,0.39,0.34],
-  ['VEN_TR_LAM_IND 1045','PONT/USI/ PINTURA',13.90,1.47,0.28,0.64],
-  ['VEN_TR_LAM_IND 1045','PONT/USI/PINT/BAL',13.90,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT/USI/ PINTURA',6.00,1.47,0.28,0.64],
+  ['VEN_TR_LAM_IND 1045','PONT/USI/PINT/BAL',6.00,1.47,0.28,0.64],
   ['VEN_TR_LAM_IND 1045','PONT SOLD/ PINTURA',13.90,1.47,0.28,0.64],
   ['VEN_TR_LAM_IND 1045','PONT SOLD/ SEM PINT',13.90,1.47,0.28,0.64],
   ['VEN_TR_LAM_IND 1045','PONT SOLD/PINT/BAL',2.49,0.91,3.92,0.88],
@@ -980,11 +980,11 @@ const DEFAULT_TEMPOS = [
   ['VEN_TR_PP_CARBONO','PONT SOLD/PINT/BAL',3.34,1.57,0.03,0.14],
   ['VEN_TR_PP_CARBONO','PONT/USI/ PINTURA',3.49,1.63,6.65,0.70],
   ['VEN_TR_PP_CARBONO','PONT/USI/PINT/BAL',3.34,1.57,0.03,0.14],
-  ['VEN_TR_PP_CARBONO','PONT/USI/SEM PINTURA',1.16,24.02,1.16,4.93],
-  ['VEN_TR_PP_CARBONO','SEM USI/PINTURA',0.88,10.92,0.51,0.88],
-  ['VEN_TR_PP_CARBONO','SEM USI/SEM PINTURA',0.47,16.13,0.33,0.63],
-  ['VEN_TR_PP_CARBONO','USINAGEM / PINTURA',0.76,10.21,2.69,1.16],
-  ['VEN_TR_PP_CARBONO','USINAGEM / SEM PINTURA',0.94,0.48,0.08,0.23],
+  ['VEN_TR_PP_CARBONO','PONT/USI/SEM PINTURA',8.00,4.00,1.16,4.93],
+  ['VEN_TR_PP_CARBONO','SEM USI/PINTURA',8.00,4.00,0.51,0.88],
+  ['VEN_TR_PP_CARBONO','SEM USI/SEM PINTURA',8.00,4.00,0.33,0.63],
+  ['VEN_TR_PP_CARBONO','USINAGEM / PINTURA',8.00,4.00,2.69,1.16],
+  ['VEN_TR_PP_CARBONO','USINAGEM / SEM PINTURA',4.00,2.00,0.08,0.23],
   ['VEN_TR_PP_CARBONITR','INSPEÇÃO',4.00,2.00,0.30,0.30],
   ['VEN_TR_PP_CARBONITR','SEM USI/PINTURA',4.00,2.00,0.30,0.30],
   ['VEN_TR_PP_CARBONITR','PONT/USI/ PINTURA',4.00,2.00,0.30,0.30],
@@ -1036,7 +1036,7 @@ const DEFAULT_TEMPOS = [
   ['VEN_TR_PP_MIST.VER','CLIENTES',4.34,8.44,2.96,0.87],
   ['VEN_TR_PLATAF.','INSPEÇÃO',4.37,1.97,0.17,0.05],
   ['VEN_TR_PLATAF.','SEM PINTURA',4.00,0.03,0.02,0.15],
-  ['VEN_TR_PLATAF.','COM PINTURA (CEN.)',14.70,7.27,1.33,8.25],
+  ['VEN_TR_PLATAF.','COM PINTURA (CEN.)',8.00,4.00,1.33,8.25],
   ['VEN_TR_PLATAF.','COM PINTURA (EXT.)',4.37,1.97,0.17,0.05],
   ['VEN_TR_PLATAF.','COM PINTURA (BIP.)',4.37,1.97,0.17,0.05],
   ['VEN_TR_PLATAF.','ESPECIAL',4.37,1.97,0.17,0.05],
@@ -1079,13 +1079,13 @@ const DEFAULT_TEMPOS = [
   ['VEN_PEÇAS_USINADAS','PONTEIRAS / FLANGES',4.00,2.00,0.20,0.20],
   ['VEN_PEÇAS_USINADAS','ENGRENAGENS',4.00,2.00,0.20,0.20],
   ['VEN_CANALIZAÇÃO','TUBOS CANALIZAÇÃO',4.00,2.00,0.20,0.20],
-  ['VEN_CANALIZAÇÃO','ACESSÓRIOS C/ MONTAGEM',8.00,4.00,1.00,0.50],
-  ['VEN_CANALIZAÇÃO','ACESSÓRIOS S/ MONTAGEM',8.00,4.00,1.00,0.50],
+  ['VEN_CANALIZAÇÃO','ACESSÓRIOS C/ MONT.',8.00,4.00,1.00,0.50],
+  ['VEN_CANALIZAÇÃO','ACESSÓRIOS S/ MONT.',8.00,4.00,1.00,0.50],
   ['VEN_CANALIZAÇÃO','COMPRADO',4.00,2.00,0.20,0.20],
   ['VEN_TUBO_DESCARGA','TUBO SEM HELICOIDE',7.60,2.49,1.09,2.81],
   ['VEN_TUBO_DESCARGA','TUBO COM HELICOIDE',7.60,2.49,1.09,2.81],
-  ['VEN_ROLO','ROLO FRESA',6.89,19.99,1.26,1.09],
-  ['VEN_ROLO','ROLO ENLEIRADOR',6.89,19.99,1.26,1.09],
+  ['VEN_ROLO','ROLO FRESA',6.89,4.00,1.26,1.09],
+  ['VEN_ROLO','ROLO ENLEIRADOR',6.89,4.00,1.26,1.09],
   ['VEN_PENEIRA','PENEIRA SEM TELA',8.00,4.00,1.00,0.50],
   ['VEN_PENEIRA','PENEIRA COM TELA',8.00,4.00,1.00,0.50],
   ['VEN_CHAPAS','Chapa Calandrada/sol',4.00,2.00,0.20,0.20],
@@ -1101,11 +1101,11 @@ const DEFAULT_PROJETISTAS = [
 const STATUS_LABELS = {
   1: 'Aguardando análise',
   2: 'Aberta',
-  3: 'Aguardando revisão de desenho',
-  4: 'Em revisão de desenho',
-  5: 'Aguardando elaboração de CER',
+  3: 'Aguardando Revisão',
+  4: 'Em revisão de DESENHO',
+  5: 'Aguardando elaboração CER',
   6: 'Em elaboração CER',
-  7: 'Aguardando revisão de CER',
+  7: 'Aguardando revisão CER',
   8: 'Em revisão CER',
 };
 
@@ -1116,11 +1116,11 @@ const STATUS_CLASSES = { 1:'s1',2:'s2',3:'s3',4:'s4',5:'s5',6:'s6',7:'s7',8:'s8'
 const STEPS = [
   { status: 1, label: 'Aguardando análise', waiting: true },
   { status: 2, label: 'Aberta', waiting: false, capKey: 'open', timeCol: 0 },
-  { status: 3, label: 'Aguardando revisão de desenho', waiting: true },
-  { status: 4, label: 'Em revisão de desenho', waiting: false, capKey: 'review', timeCol: 1 },
-  { status: 5, label: 'Aguardando elaboração de CER', waiting: true },
+  { status: 3, label: 'Aguardando Revisão', waiting: true },
+  { status: 4, label: 'Em revisão de DESENHO', waiting: false, capKey: 'review', timeCol: 1 },
+  { status: 5, label: 'Aguardando elaboração CER', waiting: true },
   { status: 6, label: 'Em elaboração CER', waiting: false, capKey: 'cer', timeCol: 2 },
-  { status: 7, label: 'Aguardando revisão de CER', waiting: true },
+  { status: 7, label: 'Aguardando revisão CER', waiting: true },
   { status: 8, label: 'Em revisão CER', waiting: false, capKey: 'cerrev', timeCol: 3 },
 ];
 
@@ -2078,10 +2078,13 @@ const STATUS_MAP = {
   'aguardando análise': 1, 'aguardando analise': 1,
   'aberta': 2,
   'aguardando revisão de desenho': 3, 'aguardando revisao de desenho': 3,
+  'aguardando revisão': 3, 'aguardando revisao': 3,
   'em revisão de desenho': 4, 'em revisao de desenho': 4,
   'aguardando elaboração de cer': 5, 'aguardando elaboracao de cer': 5,
-  'em elaboração cer': 6, 'em elaboracao cer': 6,
+  'aguardando elaboração cer': 5, 'aguardando elaboracao cer': 5,
+  'em elaboração cer': 6, 'em elaboracao cer': 6, 'em elabotação cer': 6, 'em elabotacao cer': 6,
   'aguardando revisão de cer': 7, 'aguardando revisao de cer': 7,
+  'aguardando revisão cer': 7, 'aguardando revisao cer': 7,
   'em revisão cer': 8, 'em revisao cer': 8,
 };
 
@@ -3291,7 +3294,7 @@ function renderProjetistas() {
   const list = document.getElementById('projetistas-list');
   const caps = [
     { key: 'open',   label: 'Aberta' },
-    { key: 'review', label: 'Em revisão de desenho' },
+    { key: 'review', label: 'Em revisão de DESENHO' },
     { key: 'cer',    label: 'Em elaboração CER' },
     { key: 'cerrev', label: 'Em revisão CER' },
   ];
