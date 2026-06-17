@@ -7,25 +7,25 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root {
-  --bg: #111418;
-  --surface: #1a1f26;
-  --surface2: #222832;
-  --surface3: #2a3240;
-  --border: #2e3a48;
-  --border2: #3a4a5c;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface2: #eef1f5;
+  --surface3: #e7ebf0;
+  --border: #dde3ea;
+  --border2: #c4cdd6;
   --accent: #185FA5;
   --accent2: #1a75c4;
-  --accent-dim: rgba(24,95,165,0.18);
-  --text: #dce4ee;
-  --text2: #8fa4bc;
-  --text3: #5a7080;
-  --white: #f0f4f8;
+  --accent-dim: rgba(24,95,165,0.10);
+  --text: #1b2733;
+  --text2: #44566a;
+  --text3: #6e7e8f;
+  --white: #0e1620;
   --danger: #c0392b;
-  --warn: #e67e22;
-  --ok: #27ae60;
+  --warn: #b35900;
+  --ok: #1e8449;
 
   /* Activity colors */
-  --c-waiting: #888780;
+  --c-waiting: #8c8a83;
   --c-open: #185FA5;
   --c-review: #0F6E56;
   --c-cer: #854F0B;
@@ -185,7 +185,7 @@ input:focus, select:focus, textarea:focus {
 }
 select option { background: var(--surface3); }
 input[type="checkbox"] { width: auto; accent-color: var(--accent2); cursor: pointer; transform: scale(1.2); }
-input[type="date"] { color-scheme: dark; }
+input[type="date"] { color-scheme: light; }
 
 /* ===== STATUS BADGE ===== */
 .status-badge {
@@ -197,14 +197,14 @@ input[type="date"] { color-scheme: dark; }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.s1 { background: rgba(136,135,128,0.2); color: #aaa; }
-.s2 { background: rgba(24,95,165,0.25); color: #5ca0e0; }
-.s3 { background: rgba(133,79,11,0.25); color: #e8a44a; }
-.s4 { background: rgba(133,79,11,0.35); color: #f0b060; }
-.s5 { background: rgba(15,110,86,0.2); color: #3dc49a; }
-.s6 { background: rgba(15,110,86,0.35); color: #50d8aa; }
-.s7 { background: rgba(153,53,86,0.2); color: #e07090; }
-.s8 { background: rgba(153,53,86,0.35); color: #f090a8; }
+.s1 { background: rgba(110,109,103,0.14); color: #6b6a63; }
+.s2 { background: rgba(24,95,165,0.12); color: #185FA5; }
+.s3 { background: rgba(133,79,11,0.12); color: #8a5a12; }
+.s4 { background: rgba(133,79,11,0.20); color: #6e4709; }
+.s5 { background: rgba(15,110,86,0.12); color: #0f6e56; }
+.s6 { background: rgba(15,110,86,0.20); color: #0b5743; }
+.s7 { background: rgba(153,53,86,0.12); color: #993556; }
+.s8 { background: rgba(153,53,86,0.20); color: #792a44; }
 
 /* ===== MODAL ===== */
 #modal-overlay {
@@ -260,9 +260,9 @@ input[type="date"] { color-scheme: dark; }
 
 /* ===== GANTT ===== */
 #gantt-wrap {
-  flex: 1;
   overflow: auto;
   position: relative;
+  flex-shrink: 0;
 }
 #gantt-canvas-wrap {
   position: relative;
@@ -283,6 +283,64 @@ input[type="date"] { color-scheme: dark; }
   display: flex;
   align-items: center;
 }
+
+/* ===== GANTT LEGEND ===== */
+#gantt-legend {
+  align-items: center;
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 12px 20px;
+}
+.gantt-legend-title {
+  color: var(--text3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.gantt-legend-item {
+  align-items: center;
+  color: var(--text2);
+  display: flex;
+  font-size: 11px;
+  gap: 6px;
+}
+.gantt-legend-dot {
+  border-radius: 2px;
+  display: inline-block;
+  height: 12px;
+  width: 12px;
+}
+
+/* ===== RESUMO POR PROJETISTA ===== */
+#resumo-projetista-section {
+  padding: 18px 20px 24px;
+}
+#resumo-projetista-section h3 {
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin: 0 0 10px;
+  text-transform: uppercase;
+}
+#resumo-projetista-table {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#resumo-projetista-table thead th { position: static; }
+#resumo-projetista-table tbody td.monospace { font-family: 'Consolas', monospace; font-size: 12px; }
+#resumo-projetista-table .proj-group-start td { border-top: 2px solid var(--border2); }
+#resumo-projetista-table tbody tr:first-child td { border-top: none; }
+#resumo-projetista-table .proj-name-cell { color: var(--white); font-weight: 700; }
+.fase-cell { align-items: center; display: flex; gap: 7px; white-space: nowrap; }
+.fase-dot { border-radius: 2px; display: inline-block; flex-shrink: 0; height: 10px; width: 10px; }
+#resumo-projetista-empty { color: var(--text3); font-size: 12px; padding: 20px; text-align: center; }
 
 /* ===== GANTT TOOLTIP ===== */
 #gantt-tooltip {
@@ -358,7 +416,7 @@ input[type="date"] { color-scheme: dark; }
 .feriado-desc { flex: 1; color: var(--text2); }
 
 /* ===== PRIORITY STAR ===== */
-.priority-star { color: #f1c40f; font-size: 14px; }
+.priority-star { color: #a67c00; font-size: 14px; }
 
 /* ===== STRATEGY TOGGLE ===== */
 .strategy-group { display: flex; gap: 4px; }
@@ -466,7 +524,7 @@ input[type="date"] { color-scheme: dark; }
 }
 #paste-preview-table tr.row-ok td { color: var(--text); }
 #paste-preview-table tr.row-warn td { color: var(--warn); }
-#paste-preview-table tr.row-error td { background: rgba(192,57,43,0.08); color: #e57373; }
+#paste-preview-table tr.row-error td { background: rgba(192,57,43,0.08); color: #c0392b; }
 .paste-row-status {
   border-radius: 3px;
   font-size: 9px;
@@ -476,9 +534,9 @@ input[type="date"] { color-scheme: dark; }
   text-transform: uppercase;
   white-space: nowrap;
 }
-.paste-row-status.ok { background: rgba(39,174,96,0.2); color: #2ecc71; }
-.paste-row-status.warn { background: rgba(230,126,34,0.2); color: #e67e22; }
-.paste-row-status.err { background: rgba(192,57,43,0.2); color: #e74c3c; }
+.paste-row-status.ok { background: rgba(30,132,73,0.14); color: #1e8449; }
+.paste-row-status.warn { background: rgba(179,89,0,0.14); color: #b35900; }
+.paste-row-status.err { background: rgba(192,57,43,0.14); color: #c0392b; }
 
 #paste-summary {
   align-items: center;
@@ -580,9 +638,9 @@ input[type="date"] { color-scheme: dark; }
   transition: all .12s;
   background: transparent;
 }
-.affinity-btn.level-1 { border-color: #0F6E56; color: #3dc49a; background: rgba(15,110,86,.18); }
+.affinity-btn.level-1 { border-color: #0F6E56; color: #0F6E56; background: rgba(15,110,86,.12); }
 .affinity-btn.level-2 { border-color: var(--border2); color: var(--text3); background: transparent; }
-.affinity-btn.level-3 { border-color: #993556; color: #e07090; background: rgba(153,53,86,.18); }
+.affinity-btn.level-3 { border-color: #993556; color: #993556; background: rgba(153,53,86,.12); }
 
 /* ===== LOCK BUTTON ===== */
 .lock-btn {
@@ -597,7 +655,7 @@ input[type="date"] { color-scheme: dark; }
   transition: all 0.15s;
 }
 .lock-btn:hover { border-color: var(--warn); color: var(--warn); }
-.lock-btn.locked { border-color: #e67e22; color: #e67e22; background: rgba(230,126,34,0.12); }
+.lock-btn.locked { border-color: #b35900; color: #b35900; background: rgba(179,89,0,0.10); }
 
 /* ===== SITUAÇÃO BADGE ===== */
 .sit-badge {
@@ -608,10 +666,10 @@ input[type="date"] { color-scheme: dark; }
   padding: 2px 8px;
   white-space: nowrap;
 }
-.sit-ok      { background: rgba(39,174,96,0.18);  color: #2ecc71; }
-.sit-late    { background: rgba(192,57,43,0.22);   color: #e74c3c; }
-.sit-risk    { background: rgba(230,126,34,0.22);  color: #e67e22; }
-.sit-none    { background: rgba(90,112,128,0.15);  color: #5a7080; }
+.sit-ok      { background: rgba(30,132,73,0.14);  color: #1e8449; }
+.sit-late    { background: rgba(192,57,43,0.14);   color: #c0392b; }
+.sit-risk    { background: rgba(179,89,0,0.14);    color: #b35900; }
+.sit-none    { background: rgba(110,126,143,0.14); color: #51626f; }
 
 /* ===== NOTIFICATION ===== */
 #notification {
@@ -640,7 +698,6 @@ input[type="date"] { color-scheme: dark; }
 <div id="tab-bar">
   <button class="tab-btn active" onclick="showTab('pedidos')">Pedidos</button>
   <button class="tab-btn" onclick="showTab('gantt')">Gantt</button>
-  <button class="tab-btn" onclick="showTab('carga')">Carga</button>
   <button class="tab-btn" onclick="showTab('projetistas')">Projetistas</button>
   <button class="tab-btn" onclick="showTab('tempos')">Tempos</button>
   <button class="tab-btn" onclick="showTab('feriados')">Feriados</button>
@@ -706,44 +763,45 @@ input[type="date"] { color-scheme: dark; }
       <div style="flex:1"></div>
       <span style="color:var(--text3);font-size:11px">Agrupado por projetista • Passe o mouse sobre as barras para detalhes</span>
     </div>
-    <div id="gantt-wrap">
-      <canvas id="gantt-canvas"></canvas>
-    </div>
-    <div id="summary-cards">
-      <div class="summary-card"><div class="val" id="sc-pedidos">0</div><div class="lbl">Pedidos</div></div>
-      <div class="summary-card"><div class="val" id="sc-horas">0h</div><div class="lbl">Total de Horas</div></div>
-      <div class="summary-card"><div class="val" id="sc-proj">0</div><div class="lbl">Projetistas Ativos</div></div>
-      <div class="summary-card"><div class="val" id="sc-fim">—</div><div class="lbl">Conclusão Estimada</div></div>
+    <div class="scroll-area">
+      <div id="gantt-wrap">
+        <canvas id="gantt-canvas"></canvas>
+      </div>
+      <div id="summary-cards">
+        <div class="summary-card"><div class="val" id="sc-pedidos">0</div><div class="lbl">Pedidos</div></div>
+        <div class="summary-card"><div class="val" id="sc-horas">0h</div><div class="lbl">Total de Horas</div></div>
+        <div class="summary-card"><div class="val" id="sc-proj">0</div><div class="lbl">Projetistas Ativos</div></div>
+        <div class="summary-card"><div class="val" id="sc-fim">—</div><div class="lbl">Conclusão Estimada</div></div>
+      </div>
+      <div id="gantt-legend">
+        <span class="gantt-legend-title">Atividades:</span>
+        <span class="gantt-legend-item"><span class="gantt-legend-dot" style="background:#185FA5"></span>Desenvolvimento</span>
+        <span class="gantt-legend-item"><span class="gantt-legend-dot" style="background:#0F6E56"></span>Revisão Projeto</span>
+        <span class="gantt-legend-item"><span class="gantt-legend-dot" style="background:#854F0B"></span>Elaboração CER</span>
+        <span class="gantt-legend-item"><span class="gantt-legend-dot" style="background:#993556"></span>Revisão CER</span>
+      </div>
+      <div id="resumo-projetista-section">
+        <h3>Resumo por Projetista</h3>
+        <table id="resumo-projetista-table">
+          <thead>
+            <tr>
+              <th>Projetista</th>
+              <th>Produto</th>
+              <th>Pedido</th>
+              <th>Cliente</th>
+              <th>Fase</th>
+              <th>Duração (h)</th>
+              <th>Início Previsto</th>
+              <th>Término Previsto</th>
+              <th>Prev. Entrega</th>
+            </tr>
+          </thead>
+          <tbody id="resumo-projetista-body"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
-  <!-- ===== ABA CARGA ===== -->
-  <div class="tab-panel" id="tab-carga">
-    <div class="toolbar">
-      <span class="toolbar-label">Visualizar por:</span>
-      <div class="strategy-group">
-        <button class="strategy-btn active" id="carga-view-dia"   onclick="setCargaView('dia')">Dia</button>
-        <button class="strategy-btn"        id="carga-view-semana" onclick="setCargaView('semana')">Semana</button>
-      </div>
-      <div class="toolbar-sep"></div>
-      <span class="toolbar-label">Projetista:</span>
-      <select id="carga-filter-proj" onchange="renderCarga()" style="width:160px;padding:4px 8px;font-size:12px">
-        <option value="todos">Todos</option>
-      </select>
-      <div style="flex:1"></div>
-      <div style="display:flex;gap:18px;align-items:center;font-size:11px">
-        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#185FA5;border-radius:2px;display:inline-block"></span>Normal</span>
-        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#854F0B;border-radius:2px;display:inline-block"></span>Sobrecarga (&gt;9h)</span>
-        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:12px;background:#2e3a48;border-radius:2px;border:1px dashed #5a7080;display:inline-block"></span>Ocioso</span>
-      </div>
-    </div>
-    <!-- KPI row -->
-    <div id="carga-kpis" style="display:flex;flex-shrink:0;border-bottom:1px solid var(--border)"></div>
-    <!-- Chart area -->
-    <div style="flex:1;overflow:auto;padding:16px 20px" id="carga-chart-area">
-      <canvas id="carga-canvas" style="display:block"></canvas>
-    </div>
-  </div>
 
   <!-- ===== ABA PROJETISTAS ===== -->
   <div class="tab-panel" id="tab-projetistas">
@@ -1650,7 +1708,6 @@ function runSequencing() {
   renderGantt();
   renderSummary();
   renderPedidosTable();
-  if (document.getElementById('tab-carga').classList.contains('active')) renderCarga();
   notify('Sequenciamento recalculado com sucesso');
   document.getElementById('seq-status').textContent = `Última atualização: ${new Date().toLocaleTimeString('pt-BR')}`;
 }
@@ -1660,13 +1717,12 @@ function runSequencing() {
 // ============================================================
 function showTab(name) {
   document.querySelectorAll('.tab-btn').forEach((b,i) => {
-    const names = ['pedidos','gantt','carga','projetistas','tempos','feriados'];
+    const names = ['pedidos','gantt','projetistas','tempos','feriados'];
     b.classList.toggle('active', names[i] === name);
   });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   if (name === 'gantt') { setTimeout(renderGantt, 50); }
-  if (name === 'carga') { setTimeout(renderCarga, 50); }
 }
 
 // ============================================================
@@ -1713,13 +1769,13 @@ function renderPedidosTable() {
       const diffDays = Math.round((prazo - conclusao) / 86400000);
       folgaStr = diffDays >= 0
         ? `<span style="color:var(--text3);font-size:10px;display:block;margin-top:1px">+${diffDays}d folga</span>`
-        : `<span style="color:#e74c3c;font-size:10px;display:block;margin-top:1px">${diffDays}d atraso</span>`;
+        : `<span style="color:#c0392b;font-size:10px;display:block;margin-top:1px">${diffDays}d atraso</span>`;
     }
 
     const sitLabels = { ok:'No prazo', late:'Atrasado', risk:'Em risco', none:'—' };
     const sitClasses = { ok:'sit-ok', late:'sit-late', risk:'sit-risk', none:'sit-none' };
 
-    const conclusaoColor = sit === 'late' ? '#e74c3c' : sit === 'risk' ? '#e67e22' : 'var(--text)';
+    const conclusaoColor = sit === 'late' ? '#c0392b' : sit === 'risk' ? '#b35900' : 'var(--text)';
 
     return `<tr style="${isLocked ? 'background:rgba(230,126,34,0.06)' : ''}">
       <td style="text-align:center">
@@ -2351,10 +2407,11 @@ function renderGantt() {
     canvas.height = 200;
     ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#111';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#5a7080';
+    ctx.fillStyle = '#7a8a9a';
     ctx.font = '14px Segoe UI';
     ctx.textAlign = 'center';
     ctx.fillText('Nenhum sequenciamento disponível. Adicione pedidos e clique em Recalcular.', canvas.width/2, 100);
+    renderResumoProjetista();
     return;
   }
 
@@ -2459,14 +2516,14 @@ function renderGantt() {
   canvas.style.width = canvas.width + 'px';
   canvas.style.height = canvas.height + 'px';
 
-  const bg = '#111418';
-  const surface = '#1a1f26';
-  const surface2 = '#222832';
-  const border = '#2e3a48';
-  const border2 = '#3a4a5c';
-  const textColor = '#dce4ee';
-  const text2 = '#8fa4bc';
-  const text3 = '#5a7080';
+  const bg = '#ffffff';
+  const surface = '#ffffff';
+  const surface2 = '#eef1f5';
+  const border = '#dde3ea';
+  const border2 = '#c4cdd6';
+  const textColor = '#1b2733';
+  const text2 = '#44566a';
+  const text3 = '#7a8a9a';
 
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2477,7 +2534,7 @@ function renderGantt() {
     const x0 = xCur;
     const wDay = WORK_MINUTES_DAY * MIN_PX;
 
-    ctx.fillStyle = di % 2 === 0 ? bg : '#13171c';
+    ctx.fillStyle = di % 2 === 0 ? bg : '#f6f8fa';
     ctx.fillRect(x0, 0, wDay, totalH);
 
     // Day header
@@ -2524,7 +2581,7 @@ function renderGantt() {
     const pname = projNames[pid] || pid;
 
     // Row bg alternating
-    ctx.fillStyle = ri % 2 === 0 ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0.02)';
+    ctx.fillStyle = ri % 2 === 0 ? 'rgba(0,0,0,0)' : 'rgba(20,30,40,0.035)';
     ctx.fillRect(LABEL_W, y0, canvas.width - LABEL_W, ROW_H);
 
     // Row separator
@@ -2619,6 +2676,8 @@ function renderGantt() {
   ctx.lineWidth = 2;
   ctx.setLineDash([]);
   ctx.beginPath(); ctx.moveTo(LABEL_W, 0); ctx.lineTo(LABEL_W, totalH); ctx.stroke();
+
+  renderResumoProjetista();
 }
 
 // ============================================================
@@ -2678,7 +2737,7 @@ function drawDragGhost(canvas) {
   ctx.globalAlpha = 1;
 
   // Ghost bar outline
-  ctx.strokeStyle = drag.valid ? '#fff' : '#e74c3c';
+  ctx.strokeStyle = drag.valid ? '#185FA5' : '#e74c3c';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(gx, gy, Math.max(bw, 4), bh, 3); ctx.stroke();
 
@@ -2687,7 +2746,7 @@ function drawDragGhost(canvas) {
     const newStartMs = _ganttXToWorkMs(gx);
     const newStart = new Date(newStartMs);
     const timeStr = newStart.toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
-    ctx.fillStyle = drag.valid ? '#fff' : '#e74c3c';
+    ctx.fillStyle = drag.valid ? '#1b2733' : '#e74c3c';
     ctx.font = 'bold 10px Segoe UI';
     ctx.textAlign = 'center';
     ctx.fillText(timeStr, gx + bw / 2, gy - 4);
@@ -2889,17 +2948,17 @@ function applyDrop(bar, newProjIdx, newStartMs) {
           const proj = state.projetistas.find(p => p.id === s.projetista);
           const lvl = proj?.affinity?.[s.item?.grupo] || 2;
           const badge = lvl===1
-            ? '<span style="color:#3dc49a;font-size:10px">★ Preferido</span>'
+            ? '<span style="color:#0f6e56;font-size:10px">★ Preferido</span>'
             : lvl===3
-            ? '<span style="color:#e07090;font-size:10px">✕ Evitar</span>'
+            ? '<span style="color:#993556;font-size:10px">✕ Evitar</span>'
             : '';
           return badge ? ' ' + badge : '';
         })()}<br>
         <span style="color:var(--text3)">Início:</span> ${formatDTFull(s.inicio)}<br>
         <span style="color:var(--text3)">Fim:</span> ${formatDTFull(s.fim)}<br>
         <span style="color:var(--text3)">Duração:</span> ${s.duracaoH.toFixed(2)}h
-        ${s.item?.prioridade ? '<br><span style="color:#f1c40f">★ Prioritário</span>' : ''}
-        ${s.locked ? '<br><span style="color:#e67e22">🔒 Travado</span>' : ''}
+        ${s.item?.prioridade ? '<br><span style="color:#946800">★ Prioritário</span>' : ''}
+        ${s.locked ? '<br><span style="color:#b35900">🔒 Travado</span>' : ''}
         <br><span style="color:var(--text3);font-size:10px">Arraste para mover</span>
       `;
       tt.style.display = 'block';
@@ -2971,320 +3030,67 @@ function renderSummary() {
 }
 
 // ============================================================
-// CARGA (LOAD CHART)
+// RESUMO POR PROJETISTA (list of activities below the Gantt)
 // ============================================================
-let cargaView = 'dia'; // 'dia' | 'semana'
+const FASE_LABELS = {
+  open: 'Desenvolvimento',
+  review: 'Revisão Projeto',
+  cer: 'Elaboração CER',
+  cerrev: 'Revisão CER',
+};
 
-function setCargaView(v) {
-  cargaView = v;
-  document.getElementById('carga-view-dia').classList.toggle('active', v === 'dia');
-  document.getElementById('carga-view-semana').classList.toggle('active', v === 'semana');
-  renderCarga();
-}
+function renderResumoProjetista() {
+  const tbody = document.getElementById('resumo-projetista-body');
+  if (!tbody) return;
 
-function renderCarga() {
   const seq = state.sequenciamento.filter(s => !s.waiting && s.inicio && s.fim);
 
-  // Populate projetista filter
-  const filterSel = document.getElementById('carga-filter-proj');
-  const curVal = filterSel.value;
-  const projIds = [...new Set(seq.map(s => s.projetista))].filter(Boolean);
-  const projNames = {};
-  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
-  filterSel.innerHTML = '<option value="todos">Todos os projetistas</option>' +
-    projIds.map(pid => `<option value="${pid}" ${curVal===pid?'selected':''}>${projNames[pid]||pid}</option>`).join('');
-
-  const filterProj = filterSel.value;
-  const filteredSeq = filterProj === 'todos' ? seq : seq.filter(s => s.projetista === filterProj);
-
-  if (filteredSeq.length === 0) {
-    document.getElementById('carga-kpis').innerHTML = '';
-    const canvas = document.getElementById('carga-canvas');
-    const ctx = canvas.getContext('2d');
-    canvas.width = 600; canvas.height = 200;
-    ctx.fillStyle = '#111418'; ctx.fillRect(0,0,600,200);
-    ctx.fillStyle = '#5a7080'; ctx.font = '14px Segoe UI'; ctx.textAlign = 'center';
-    ctx.fillText('Nenhum sequenciamento disponível. Calcule o sequenciamento primeiro.', 300, 100);
+  if (seq.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" id="resumo-projetista-empty">Nenhuma atividade sequenciada ainda.</td></tr>`;
     return;
   }
 
-  // ── Build load data ─────────────────────────────────────────
-  // For each seq entry, compute how many work-hours fall on each day (or week)
-  // by splitting the task across calendar days.
+  const projNames = {};
+  state.projetistas.forEach(p => { projNames[p.id] = p.nome; });
 
-  // Get all days that have work
-  const allDates = new Set();
-  filteredSeq.forEach(s => {
-    let d = new Date(s.inicio); d.setHours(0,0,0,0);
-    const end = new Date(s.fim); end.setHours(23,59,59,999);
-    while (d <= end) {
-      if (isWorkDay(d)) allDates.add(d.toISOString().slice(0,10));
-      d.setDate(d.getDate()+1);
-    }
+  // Group rows by projetista, each group's tasks sorted chronologically,
+  // groups themselves ordered by projetista name.
+  const byProj = {};
+  seq.forEach(s => {
+    const pid = s.projetista || '—';
+    if (!byProj[pid]) byProj[pid] = [];
+    byProj[pid].push(s);
   });
-  const sortedDays = [...allDates].sort();
-  if (sortedDays.length === 0) return;
 
-  // Compute work hours overlap between a task and a specific day
-  function hoursOnDay(s, dayStr) {
-    const dayStart = new Date(dayStr + 'T07:30:00');
-    const dayAMEnd = new Date(dayStr + 'T12:30:00');
-    const dayPMStart = new Date(dayStr + 'T13:30:00');
-    const dayEnd = new Date(dayStr + 'T17:30:00');
-    const tStart = new Date(s.inicio);
-    const tEnd   = new Date(s.fim);
+  const pids = Object.keys(byProj).sort((a, b) =>
+    (projNames[a] || a).localeCompare(projNames[b] || b)
+  );
 
-    // Intersect task with AM session
-    let h = 0;
-    const amS = Math.max(tStart, dayStart);
-    const amE = Math.min(tEnd,   dayAMEnd);
-    if (amE > amS) h += (amE - amS) / 3600000;
+  let html = '';
+  pids.forEach(pid => {
+    const tasks = byProj[pid].sort((a, b) => a.inicio - b.inicio);
+    const nome = projNames[pid] || pid;
 
-    // Intersect task with PM session
-    const pmS = Math.max(tStart, dayPMStart);
-    const pmE = Math.min(tEnd,   dayEnd);
-    if (pmE > pmS) h += (pmE - pmS) / 3600000;
+    tasks.forEach((s, ti) => {
+      const faseColor = ACT_COLORS[s.capKey] || '#5a7080';
+      const faseLabel = FASE_LABELS[s.capKey] || s.label || '—';
 
-    return h;
-  }
-
-  // Group days into periods
-  let periods;
-  if (cargaView === 'dia') {
-    periods = sortedDays.map(d => ({ key: d, label: formatDayLabel(d), days: [d] }));
-  } else {
-    // Group into ISO weeks
-    const weekMap = {};
-    sortedDays.forEach(d => {
-      const wk = getISOWeekKey(d);
-      if (!weekMap[wk]) weekMap[wk] = { key: wk, label: getWeekLabel(d), days: [] };
-      weekMap[wk].days.push(d);
-    });
-    periods = Object.values(weekMap).sort((a,b) => a.key.localeCompare(b.key));
-  }
-
-  // Per period, per projetista → total hours
-  const activeProjIds = filterProj === 'todos' ? projIds : [filterProj];
-
-  // data[periodKey][projId] = hours
-  const data = {};
-  periods.forEach(p => { data[p.key] = {}; activeProjIds.forEach(pid => { data[p.key][pid] = 0; }); });
-
-  filteredSeq.forEach(s => {
-    const pid = s.projetista;
-    if (!activeProjIds.includes(pid)) return;
-    periods.forEach(period => {
-      period.days.forEach(day => {
-        const h = hoursOnDay(s, day);
-        if (h > 0) data[period.key][pid] = (data[period.key][pid] || 0) + h;
-      });
+      html += `
+        <tr class="${ti === 0 ? 'proj-group-start' : ''}">
+          <td class="proj-name-cell">${ti === 0 ? nome : ''}</td>
+          <td class="monospace">${s.item?.codigo || '—'}</td>
+          <td class="monospace">${s.item?.pedido || '—'}</td>
+          <td>${s.item?.cliente || '—'}</td>
+          <td><span class="fase-cell"><span class="fase-dot" style="background:${faseColor}"></span>${faseLabel}</span></td>
+          <td>${s.duracaoH.toFixed(2)}</td>
+          <td>${formatDTFull(s.inicio)}</td>
+          <td>${formatDTFull(s.fim)}</td>
+          <td>${s.item?.prevEntrega ? formatDate(s.item.prevEntrega) : '—'}</td>
+        </tr>`;
     });
   });
 
-  // ── KPIs ────────────────────────────────────────────────────
-  const CAP = cargaView === 'dia' ? 9 : 45; // 9h/day, 45h/week
-  let totalLoad = 0, overDays = 0, idleDays = 0;
-  periods.forEach(p => {
-    activeProjIds.forEach(pid => {
-      const h = data[p.key][pid] || 0;
-      totalLoad += h;
-      if (h > CAP) overDays++;
-      else if (h === 0) idleDays++;
-    });
-  });
-  const totalSlots = periods.length * activeProjIds.length;
-  const utilPct = totalSlots > 0 ? Math.round(totalLoad / (totalSlots * CAP) * 100) : 0;
-
-  document.getElementById('carga-kpis').innerHTML = `
-    <div class="summary-card"><div class="val">${totalLoad.toFixed(1)}h</div><div class="lbl">Total Alocado</div></div>
-    <div class="summary-card"><div class="val" style="color:var(--ok)">${utilPct}%</div><div class="lbl">Utilização Média</div></div>
-    <div class="summary-card"><div class="val" style="color:#e67e22">${overDays}</div><div class="lbl">${cargaView==='dia'?'Dias':'Semanas'}-Projetista Sobrecarregados</div></div>
-    <div class="summary-card"><div class="val" style="color:var(--text3)">${idleDays}</div><div class="lbl">${cargaView==='dia'?'Dias':'Semanas'}-Projetista Ociosos</div></div>
-  `;
-
-  // ── Canvas ───────────────────────────────────────────────────
-  const canvas = document.getElementById('carga-canvas');
-  const ctx = canvas.getContext('2d');
-
-  const BAR_GROUP_W = Math.max(28, Math.min(72, Math.floor(680 / periods.length) - 8));
-  const BAR_W = activeProjIds.length > 1
-    ? Math.max(6, Math.floor((BAR_GROUP_W - 4) / activeProjIds.length) - 2)
-    : BAR_GROUP_W;
-  const PADDING_L = 52;
-  const PADDING_R = 20;
-  const PADDING_T = 20;
-  const PADDING_B = 52;
-  const CHART_H = 260;
-
-  const area = document.getElementById('carga-chart-area');
-  const areaW = Math.max(area.clientWidth || 800, periods.length * (BAR_GROUP_W + 8) + PADDING_L + PADDING_R);
-
-  canvas.width  = areaW;
-  canvas.height = CHART_H + PADDING_T + PADDING_B;
-  canvas.style.width  = canvas.width + 'px';
-  canvas.style.height = canvas.height + 'px';
-
-  ctx.fillStyle = '#111418';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Max Y value (cap at least at CAP+2)
-  let maxH = CAP + 1;
-  periods.forEach(p => activeProjIds.forEach(pid => {
-    maxH = Math.max(maxH, (data[p.key][pid] || 0));
-  }));
-  maxH = Math.ceil(maxH) + 1;
-
-  const yScale = CHART_H / maxH;
-
-  // ── Grid lines ───────────────────────────────────────────────
-  const gridLines = [];
-  for (let h = 0; h <= maxH; h += (maxH > 20 ? 5 : cargaView==='semana'?10:3)) gridLines.push(h);
-  gridLines.forEach(h => {
-    const y = PADDING_T + CHART_H - h * yScale;
-    ctx.strokeStyle = h === CAP ? 'rgba(230,126,34,0.7)' : '#1e2832';
-    ctx.lineWidth   = h === CAP ? 1.5 : 0.5;
-    ctx.setLineDash(h === CAP ? [6,4] : []);
-    ctx.beginPath(); ctx.moveTo(PADDING_L, y); ctx.lineTo(canvas.width - PADDING_R, y); ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Y axis label
-    ctx.fillStyle = h === CAP ? '#e67e22' : '#5a7080';
-    ctx.font = h === CAP ? 'bold 10px Segoe UI' : '10px Segoe UI';
-    ctx.textAlign = 'right';
-    ctx.fillText(h === CAP ? `${CAP}h ●` : `${h}h`, PADDING_L - 5, y + 3);
-  });
-
-  // Capacity zone shading (above CAP)
-  const capY = PADDING_T + CHART_H - CAP * yScale;
-  ctx.fillStyle = 'rgba(133,79,11,0.07)';
-  ctx.fillRect(PADDING_L, PADDING_T, canvas.width - PADDING_L - PADDING_R, capY - PADDING_T);
-
-  // ── Color palette per projetista ─────────────────────────────
-  const PROJ_COLORS = ['#185FA5','#0F6E56','#993556','#854F0B','#5a3fa0','#1a7a6e'];
-  const PROJ_COLORS_OVER = ['#e74c3c','#e67e22','#c0392b','#d35400','#8e44ad','#16a085'];
-
-  // ── Bars ─────────────────────────────────────────────────────
-  const groupSpacing = 8;
-  const totalGroupW = BAR_GROUP_W;
-  const periodStep = totalGroupW + groupSpacing;
-
-  periods.forEach((period, pi) => {
-    const gx = PADDING_L + pi * periodStep;
-
-    activeProjIds.forEach((pid, ci) => {
-      const h = data[period.key][pid] || 0;
-      if (h === 0) return; // skip zero bars (draw idle indicator separately)
-
-      const barH = Math.round(h * yScale);
-      const barX = gx + ci * (BAR_W + 2);
-      const barY = PADDING_T + CHART_H - barH;
-
-      const isOver = h > CAP;
-      const col = isOver ? PROJ_COLORS_OVER[ci % PROJ_COLORS_OVER.length]
-                         : PROJ_COLORS[ci % PROJ_COLORS.length];
-
-      // Main bar
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(barX, barY, BAR_W, barH, [2,2,0,0]);
-      else ctx.rect(barX, barY, BAR_W, barH);
-      ctx.fill();
-
-      // Overload hatch overlay
-      if (isOver) {
-        const overH = Math.round((h - CAP) * yScale);
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(barX, barY, BAR_W, overH);
-        ctx.clip();
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-        ctx.lineWidth = 2;
-        for (let lx = barX - overH; lx < barX + BAR_W + overH; lx += 5) {
-          ctx.beginPath(); ctx.moveTo(lx, barY); ctx.lineTo(lx + overH, barY + overH); ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      // Value label on top of bar (only if bar is tall enough)
-      if (barH > 18) {
-        ctx.fillStyle = 'rgba(255,255,255,0.9)';
-        ctx.font = `bold ${Math.min(10, BAR_W > 20 ? 10 : 8)}px Segoe UI`;
-        ctx.textAlign = 'center';
-        ctx.fillText(h.toFixed(1), barX + BAR_W/2, barY - 3);
-      }
-    });
-
-    // Idle markers: tiny dashes for projetistas with 0h that day
-    activeProjIds.forEach((pid, ci) => {
-      const h = data[period.key][pid] || 0;
-      if (h > 0) return;
-      const barX = gx + ci * (BAR_W + 2);
-      ctx.fillStyle = '#2e3a48';
-      ctx.strokeStyle = '#5a7080';
-      ctx.lineWidth = 0.5;
-      ctx.setLineDash([2,2]);
-      ctx.strokeRect(barX, PADDING_T + CHART_H - 4, BAR_W, 4);
-      ctx.setLineDash([]);
-    });
-
-    // X-axis label
-    ctx.fillStyle = '#8fa4bc';
-    ctx.font = '10px Segoe UI';
-    ctx.textAlign = 'center';
-    const lx = gx + totalGroupW / 2;
-    const labelLines = period.label.split('\n');
-    labelLines.forEach((line, li) => {
-      ctx.fillText(line, lx, PADDING_T + CHART_H + 14 + li * 13);
-    });
-  });
-
-  // ── Y axis line ──────────────────────────────────────────────
-  ctx.strokeStyle = '#3a4a5c';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([]);
-  ctx.beginPath();
-  ctx.moveTo(PADDING_L, PADDING_T);
-  ctx.lineTo(PADDING_L, PADDING_T + CHART_H + 4);
-  ctx.stroke();
-
-  // ── Legend (multi-projetista mode) ───────────────────────────
-  if (activeProjIds.length > 1) {
-    let lx = PADDING_L;
-    const ly = PADDING_T + CHART_H + 40;
-    activeProjIds.forEach((pid, ci) => {
-      const col = PROJ_COLORS[ci % PROJ_COLORS.length];
-      ctx.fillStyle = col;
-      ctx.fillRect(lx, ly, 10, 10);
-      ctx.fillStyle = '#8fa4bc';
-      ctx.font = '10px Segoe UI';
-      ctx.textAlign = 'left';
-      ctx.fillText(projNames[pid] || pid, lx + 14, ly + 9);
-      lx += ctx.measureText(projNames[pid] || pid).width + 28;
-    });
-  }
-}
-
-function formatDayLabel(dayStr) {
-  const d = new Date(dayStr + 'T12:00:00');
-  const wd = d.toLocaleDateString('pt-BR', { weekday: 'short' });
-  const dm = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `${wd}\n${dm}`;
-}
-
-function getISOWeekKey(dayStr) {
-  const d = new Date(dayStr + 'T12:00:00');
-  const tmp = new Date(d);
-  tmp.setHours(0,0,0,0);
-  tmp.setDate(tmp.getDate() + 3 - (tmp.getDay()+6)%7);
-  const week1 = new Date(tmp.getFullYear(), 0, 4);
-  const wn = 1 + Math.round(((tmp - week1)/86400000 - 3 + (week1.getDay()+6)%7) / 7);
-  return `${tmp.getFullYear()}-W${String(wn).padStart(2,'0')}`;
-}
-
-function getWeekLabel(dayStr) {
-  const d = new Date(dayStr + 'T12:00:00');
-  const wn = getISOWeekKey(dayStr).split('-W')[1];
-  return `Sem ${wn}\n${d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'})}`;
+  tbody.innerHTML = html;
 }
 
 // ============================================================
@@ -3348,8 +3154,8 @@ function renderProjetistas() {
           <button class="affinity-toggle" onclick="toggleAffinityPanel('${p.id}')">
             ${p._affinityOpen ? 'Recolher ▲' : 'Expandir ▼'}
           </button>
-          ${preferred.length ? `<span style="color:#3dc49a;font-size:10px">★ ${preferred.length} preferido(s)</span>` : ''}
-          ${avoided.length   ? `<span style="color:#e07090;font-size:10px">✕ ${avoided.length} a evitar</span>` : ''}
+          ${preferred.length ? `<span style="color:#0f6e56;font-size:10px">★ ${preferred.length} preferido(s)</span>` : ''}
+          ${avoided.length   ? `<span style="color:#993556;font-size:10px">✕ ${avoided.length} a evitar</span>` : ''}
           <span style="color:var(--text3);font-size:10px;margin-left:auto">
             ★ Preferido &nbsp;● Neutro &nbsp;✕ Evitar
           </span>
@@ -3515,19 +3321,19 @@ function openGanttWindow() {
 <html lang="pt-BR"><head><meta charset="UTF-8">
 <title>Cofelma APS — Gantt</title>
 <style>
-body{margin:0;background:#111418;color:#dce4ee;font-family:'Segoe UI',sans-serif;overflow:hidden}
-#header{background:#1a1f26;border-bottom:2px solid #185FA5;padding:0 20px;height:44px;display:flex;align-items:center;gap:16px}
-.logo{font-size:14px;font-weight:700;color:#f0f4f8;letter-spacing:.08em;text-transform:uppercase}
+body{margin:0;background:#ffffff;color:#1b2733;font-family:'Segoe UI',sans-serif;overflow:hidden}
+#header{background:#ffffff;border-bottom:2px solid #185FA5;padding:0 20px;height:44px;display:flex;align-items:center;gap:16px}
+.logo{font-size:14px;font-weight:700;color:#0e1620;letter-spacing:.08em;text-transform:uppercase}
 .logo span{color:#1a75c4}
-.sub{color:#5a7080;font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-left:1px solid #3a4a5c;padding-left:16px}
+.sub{color:#6e7e8f;font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-left:1px solid #c4cdd6;padding-left:16px}
 #wrap{height:calc(100vh - 44px - 50px);overflow:auto}
 canvas{display:block}
-#cards{background:#222832;border-top:1px solid #2e3a48;height:50px;display:flex}
-.card{flex:1;border-right:1px solid #2e3a48;padding:6px 16px}
+#cards{background:#eef1f5;border-top:1px solid #dde3ea;height:50px;display:flex}
+.card{flex:1;border-right:1px solid #dde3ea;padding:6px 16px}
 .card .v{color:#1a75c4;font-size:18px;font-weight:700}
-.card .l{color:#5a7080;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
-#tt{background:#1a1f26;border:1px solid #185FA5;border-radius:4px;color:#dce4ee;display:none;font-size:12px;line-height:1.7;max-width:300px;padding:10px 14px;pointer-events:none;position:fixed;z-index:999}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#111418}::-webkit-scrollbar-thumb{background:#3a4a5c;border-radius:4px}
+.card .l{color:#6e7e8f;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
+#tt{background:#ffffff;border:1px solid #185FA5;border-radius:4px;color:#1b2733;display:none;font-size:12px;line-height:1.7;max-width:300px;padding:10px 14px;pointer-events:none;position:fixed;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,0.15)}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#ffffff}::-webkit-scrollbar-thumb{background:#c4cdd6;border-radius:4px}
 </style></head><body>
 <div id="header"><div class="logo">COFELMA <span>APS</span></div><div class="sub">Gantt — Visualização de Sequenciamento</div></div>
 <div id="wrap"><canvas id="gc"></canvas></div>
@@ -3600,22 +3406,22 @@ function drawGantt(){
   canvas.style.width=canvas.width+'px';
   canvas.style.height=canvas.height+'px';
 
-  ctx.fillStyle='#111418';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
   let xCur=LABEL_W-xOffset*MIN_PX;
   days.forEach((day,di)=>{
     const x0=xCur,wDay=WORK_MINUTES_DAY*MIN_PX;
-    ctx.fillStyle=di%2===0?'#111418':'#13171c';ctx.fillRect(x0,0,wDay,totalH);
-    ctx.fillStyle='#222832';ctx.fillRect(x0,0,wDay,HEADER_H);
-    ctx.strokeStyle='#2e3a48';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,totalH);ctx.stroke();
-    ctx.fillStyle='#8fa4bc';ctx.font='bold 11px Segoe UI';ctx.textAlign='center';
+    ctx.fillStyle=di%2===0?'#ffffff':'#f6f8fa';ctx.fillRect(x0,0,wDay,totalH);
+    ctx.fillStyle='#eef1f5';ctx.fillRect(x0,0,wDay,HEADER_H);
+    ctx.strokeStyle='#dde3ea';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,totalH);ctx.stroke();
+    ctx.fillStyle='#44566a';ctx.font='bold 11px Segoe UI';ctx.textAlign='center';
     const lbl=day.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
     ctx.fillText(lbl,x0+wDay/2,14);
     [{h:7,m:30},{h:10,m:0},{h:12,m:30},{h:13,m:30},{h:15,m:30},{h:17,m:30}].forEach(hm=>{
       const dt2=new Date(day);dt2.setHours(hm.h,hm.m,0,0);
       const x=workMsToX(dt2.getTime());
-      ctx.strokeStyle='#2e3a48';ctx.lineWidth=0.5;ctx.setLineDash([3,3]);
+      ctx.strokeStyle='#dde3ea';ctx.lineWidth=0.5;ctx.setLineDash([3,3]);
       ctx.beginPath();ctx.moveTo(x,HEADER_H);ctx.lineTo(x,totalH);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='#5a7080';ctx.font='9px Segoe UI';ctx.textAlign='center';
+      ctx.fillStyle='#7a8a9a';ctx.font='9px Segoe UI';ctx.textAlign='center';
       ctx.fillText(hm.h.toString().padStart(2,'0')+':'+hm.m.toString().padStart(2,'0'),x,HEADER_H-4);
     });
     xCur+=wDay;
@@ -3624,21 +3430,21 @@ function drawGantt(){
   hoverData=[];
   projIds.forEach((pid,ri)=>{
     const y0=HEADER_H+ri*ROW_H;
-    ctx.fillStyle=ri%2===0?'rgba(0,0,0,0)':'rgba(255,255,255,0.02)';
+    ctx.fillStyle=ri%2===0?'rgba(0,0,0,0)':'rgba(20,30,40,0.035)';
     ctx.fillRect(LABEL_W,y0,canvas.width-LABEL_W,ROW_H);
-    ctx.strokeStyle='#2e3a48';ctx.lineWidth=1;ctx.setLineDash([]);
+    ctx.strokeStyle='#dde3ea';ctx.lineWidth=1;ctx.setLineDash([]);
     ctx.beginPath();ctx.moveTo(0,y0+ROW_H);ctx.lineTo(canvas.width,y0+ROW_H);ctx.stroke();
-    ctx.fillStyle='#1a1f26';ctx.fillRect(0,y0,LABEL_W,ROW_H);
-    ctx.strokeStyle='#3a4a5c';ctx.lineWidth=2;
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,y0,LABEL_W,ROW_H);
+    ctx.strokeStyle='#c4cdd6';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(LABEL_W,y0);ctx.lineTo(LABEL_W,y0+ROW_H);ctx.stroke();
-    ctx.fillStyle='#dce4ee';ctx.font='bold 11px Segoe UI';ctx.textAlign='left';
+    ctx.fillStyle='#1b2733';ctx.font='bold 11px Segoe UI';ctx.textAlign='left';
     ctx.fillText(projNames[pid]||pid,12,y0+ROW_H/2+4);
     const rowSeq=seq.filter(s=>s.projetista===pid);
     rowSeq.forEach(s=>{
       const x1=workMsToX(s.inicio.getTime()),x2=workMsToX(s.fim.getTime());
       const bw=Math.max(x2-x1,4),by=y0+5,bh=ROW_H-10;
       const cm={open:'#185FA5',review:'#0F6E56',cer:'#854F0B',cerrev:'#993556'};
-      ctx.fillStyle=cm[s.capKey]||'#888780';
+      ctx.fillStyle=cm[s.capKey]||'#8c8a83';
       ctx.beginPath();ctx.roundRect(x1,by,bw,bh,3);ctx.fill();
       if(s.item&&s.item.prioridade){ctx.strokeStyle='#f1c40f';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(x1,by,bw,bh,3);ctx.stroke();}
       if(bw>40){ctx.fillStyle='rgba(255,255,255,0.85)';ctx.font='9px Segoe UI';ctx.textAlign='left';
@@ -3672,7 +3478,7 @@ document.addEventListener('mousemove',e=>{
   if(found){
     const s=found.data;
     const fmt=dt=>new Date(dt).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-    tt.innerHTML='<strong>'+(s.item?.codigo||s.item?.pedido||'#'+s.itemId)+'</strong><br>'+(s.item?.cliente||'')+'<br>Atividade: '+s.label+'<br>Projetista: '+(s.projetistaNome||s.projetista)+'<br>Início: '+fmt(s.inicio)+'<br>Fim: '+fmt(s.fim)+'<br>Duração: '+s.duracaoH.toFixed(2)+'h'+(s.item?.prioridade?'<br><span style="color:#f1c40f">★ Prioritário</span>':'');
+    tt.innerHTML='<strong>'+(s.item?.codigo||s.item?.pedido||'#'+s.itemId)+'</strong><br>'+(s.item?.cliente||'')+'<br>Atividade: '+s.label+'<br>Projetista: '+(s.projetistaNome||s.projetista)+'<br>Início: '+fmt(s.inicio)+'<br>Fim: '+fmt(s.fim)+'<br>Duração: '+s.duracaoH.toFixed(2)+'h'+(s.item?.prioridade?'<br><span style="color:#946800">★ Prioritário</span>':'');
     tt.style.display='block';tt.style.left=(e.clientX+14)+'px';tt.style.top=(e.clientY-10)+'px';
   }else{tt.style.display='none';}
 });
@@ -4119,8 +3925,8 @@ function parseTemposPaste(raw) {
     const rowColor = r.rowType === 'new' ? 'rgba(39,174,96,0.08)' :
                      r.rowType === 'update' ? 'rgba(133,79,11,0.15)' :
                      'rgba(192,57,43,0.1)';
-    const badgeColor = r.rowType === 'new' ? '#27ae60' :
-                       r.rowType === 'update' ? '#e67e22' : '#e74c3c';
+    const badgeColor = r.rowType === 'new' ? '#1e8449' :
+                       r.rowType === 'update' ? '#b35900' : '#c0392b';
     const badgeLabel = r.rowType === 'new' ? 'Nova' :
                        r.rowType === 'update' ? 'Substituir' : 'Erro';
     const tip = r.errors.join('; ');
